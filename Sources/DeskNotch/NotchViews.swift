@@ -158,12 +158,16 @@ struct ThemeFill: View {
             .environment(\.colorScheme, light ? .light : .dark)
             .overlay(outline.stroke(LinearGradient(colors: [.white.opacity(light ? 0.8 : 0.32), .white.opacity(light ? 0.25 : 0.06)],
                                                    startPoint: .top, endPoint: .bottom), lineWidth: 0.75))
-        case .glow, .nebula, .pearl, .vinyl, .ember, .lagoon, .gold, .titanium:
+        case .twilight:
+            // The one theme that moves: slowly, only while open, a few frames a second.
+            TimelineView(.animation(minimumInterval: 1 / 8, paused: !raised)) { ctx in
+                TwilightSurface(outline: outline, t: ctx.date.timeIntervalSinceReferenceDate, accent: accent)
+            }
+        case .nebula, .pearl, .vinyl, .ember, .lagoon, .gold, .titanium:
             // Still, not animated: each theme is drawn at one fixed moment of its design.
             let t = 2.0
             Group {
                 switch theme {
-                case .glow: GlowSurface(outline: outline, t: t, raised: raised)
                 case .nebula: NebulaSurface(outline: outline, t: t)
                 case .vinyl: VinylSurface(outline: outline, t: t, spinning: false)
                 case .ember: EmberSurface(outline: outline, t: t)
@@ -177,31 +181,24 @@ struct ThemeFill: View {
     }
 }
 
-/// Dark glass with a flowing rainbow rim that glows inward and out.
-struct GlowSurface: View {
+/// Black with a faint glow of your accent colour that slowly grows and fades (one breath every 20 s).
+struct TwilightSurface: View {
     var outline: NotchOutline
     var t: Double
-    var raised: Bool
-    static let colors: [Color] = [Color(red: 0.18, green: 0.48, blue: 1), Color(red: 0.69, green: 0.3, blue: 1), Color(red: 1, green: 0.31, blue: 0.64),
-                                  Color(red: 1, green: 0.54, blue: 0.24), Color(red: 0.36, green: 0.9, blue: 1), Color(red: 0.18, green: 0.48, blue: 1)]
+    var accent: Color
 
     var body: some View {
-        let rim = AngularGradient(colors: Self.colors, center: .center, angle: .degrees(t * 50))
+        let breath = 0.5 + 0.5 * sin(t * 2 * .pi / 20)   // 0…1
+        let a = 0.1 + 0.12 * breath                      // never more than a hint
         ZStack {
-            if #available(macOS 26.0, *) {
-                Color.clear.glassEffect(.regular.tint(.black.opacity(0.55)), in: outline)
-            } else {
-                outline.fill(.ultraThinMaterial).overlay(outline.fill(.black.opacity(0.6)))
-            }
-            // The inner glow and the rim, drawn on the GPU in one pass so the moving blur stays cheap.
-            ZStack {
-                outline.stroke(rim, lineWidth: raised ? 18 : 10).blur(radius: raised ? 12 : 7).opacity(0.75)
-                outline.stroke(rim, lineWidth: raised ? 2.5 : 1.5)
-            }
-            .clipShape(outline)
-            .drawingGroup()
+            outline.fill(.black)
+            RadialGradient(colors: [accent.opacity(a), .clear], center: UnitPoint(x: 0.15, y: 0), startRadius: 0, endRadius: 380)
+                .clipShape(outline)
+            RadialGradient(colors: [accent.opacity(a * 0.6), .clear], center: UnitPoint(x: 0.9, y: 1), startRadius: 0, endRadius: 320)
+                .clipShape(outline)
+            outline.stroke(accent.opacity(0.12 + 0.08 * breath), lineWidth: 0.75)
         }
-        .environment(\.colorScheme, .dark)
+        .drawingGroup()
     }
 }
 
