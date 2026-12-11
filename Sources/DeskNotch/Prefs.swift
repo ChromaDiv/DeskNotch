@@ -29,19 +29,19 @@ enum Accent: String, CaseIterable, Identifiable {
     }
 }
 
-/// How wide the notch opens. Large is the original; the others leave more of the menu bar visible.
+/// How wide the closed pill is on screens without a camera notch. Large is the original.
 enum NotchWidth: String, CaseIterable, Identifiable {
     case compact, medium, large
     var id: String { rawValue }
     var title: String { rawValue.capitalized }
-    var points: CGFloat { switch self { case .compact: 540; case .medium: 600; case .large: 660 } }
+    var points: CGFloat { switch self { case .compact: 130; case .medium: 160; case .large: 190 } }
 }
 
 /// What the closed notch shows on either side of the camera when nothing is playing.
 enum Widget: String, CaseIterable, Identifiable {
-    case none, weather, prayer, time, battery, water
+    case none, weather, prayer, event, time, date, battery, water
     var id: String { rawValue }
-    var title: String { ["none": "Nothing", "weather": "Weather", "prayer": "Next prayer", "time": "Time", "battery": "Battery", "water": "Water"][rawValue]! }
+    var title: String { ["none": "Nothing", "weather": "Weather", "prayer": "Next prayer", "event": "Next event", "time": "Time", "date": "Date", "battery": "Battery", "water": "Water"][rawValue]! }
 }
 
 enum Provider: String, CaseIterable, Identifiable {
@@ -82,13 +82,16 @@ enum Provider: String, CaseIterable, Identifiable {
     var waterGoal: Int { didSet { d.set(waterGoal, forKey: "waterGoal") } }
     /// Minutes between water reminders; 0 turns them off.
     var waterEvery: Int { didSet { d.set(waterEvery, forKey: "waterEvery") } }
+    /// Minutes before an event to mention it in the notch; 0 turns it off.
+    var eventAlert: Int { didSet { d.set(eventAlert, forKey: "eventAlert") } }
+    var chargingAlert: Bool { didSet { d.set(chargingAlert, forKey: "chargingAlert") } }
 
     private init() {
         d.register(defaults: ["style": "classic", "accent": "sky", "openDelay": 0.04, "haptics": true, "showLyrics": true,
                               "provider": "claude", "claudeModel": "claude-opus-5-5", "geminiModel": "gemini-flash-latest",
                               "translateTo": "English", "city": "", "lat": 0.0, "lon": 0.0, "clipLimit": 100,
                               "focusMinutes": 25, "breakMinutes": 5, "width": "large", "leftWidget": "none", "rightWidget": "none",
-                              "prayers": true, "prayerMethod": 1, "hanafiAsr": true, "prayerAlerts": true, "waterGoal": 8, "waterEvery": 0])
+                              "prayers": true, "prayerMethod": 1, "hanafiAsr": true, "prayerAlerts": true, "waterGoal": 8, "waterEvery": 0, "eventAlert": 10, "chargingAlert": true])
         style = NotchStyle(rawValue: d.string(forKey: "style")!) ?? .classic
         accent = Accent(rawValue: d.string(forKey: "accent")!) ?? .sky
         openDelay = d.double(forKey: "openDelay")
@@ -113,6 +116,8 @@ enum Provider: String, CaseIterable, Identifiable {
         prayerAlerts = d.bool(forKey: "prayerAlerts")
         waterGoal = d.integer(forKey: "waterGoal")
         waterEvery = d.integer(forKey: "waterEvery")
+        eventAlert = d.integer(forKey: "eventAlert")
+        chargingAlert = d.bool(forKey: "chargingAlert")
     }
 }
 

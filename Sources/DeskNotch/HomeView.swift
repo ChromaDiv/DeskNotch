@@ -8,11 +8,7 @@ struct HomeView: View {
         HStack(alignment: .top, spacing: 18) {
             NowPlaying(ns: ns).frame(width: min(360, m.openWidth - 252))
             Rectangle().fill(.white.opacity(0.08)).frame(width: 1).padding(.vertical, 4)
-            VStack(alignment: .leading, spacing: 12) {
-                WeatherCard()
-                UpNext()
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            RightColumn().frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -175,8 +171,72 @@ struct WeatherCard: View {
     }
 }
 
+/// Weather and Up next, or the month at a glance (click "Month").
+struct RightColumn: View {
+    @Environment(NotchModel.self) private var m
+    @Local private var month = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if month { MonthView(close: { withAnimation(.snappy) { month = false } }).transition(.blurReplace) }
+            else {
+                WeatherCard()
+                UpNext(showMonth: m.calendar.allowed ? { withAnimation(.snappy) { month = true } } : nil)
+            }
+        }
+        .animation(.snappy, value: month)
+    }
+}
+
+struct MonthView: View {
+    @Environment(NotchModel.self) private var m
+    @Environment(Prefs.self) private var prefs
+    var close: () -> Void
+    private let cal = Calendar.current
+
+    var body: some View {
+        let start = m.calendar.month.start
+        let days = cal.range(of: .day, in: .month, for: start)!.count
+        let lead = (cal.component(.weekday, from: start) - cal.firstWeekday + 7) % 7
+        let today = cal.isDate(start, equalTo: Date(), toGranularity: .month) ? cal.component(.day, from: Date()) : -1
+        VStack(spacing: 4) {
+            HStack(spacing: 6) {
+                Text(start, format: .dateTime.month(.wide).year()).font(.system(size: 12, weight: .semibold))
+                Spacer()
+                Group {
+                    Button { m.calendar.showMonth(-1) } label: { Image(systemName: "chevron.left") }
+                    Button { m.calendar.showMonth(1) } label: { Image(systemName: "chevron.right") }
+                    Button { m.calendar.showMonth(0); close() } label: { Image(systemName: "xmark") }
+                }
+                .font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.6)).buttonStyle(Pressable())
+            }
+            let cols = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
+            LazyVGrid(columns: cols, spacing: 1) {
+                ForEach(0..<7, id: \.self) { i in
+                    Text(cal.veryShortWeekdaySymbols[(i + cal.firstWeekday - 1) % 7]).font(.system(size: 9, weight: .semibold)).foregroundStyle(.white.opacity(0.35))
+                }
+                ForEach(0..<(lead + days), id: \.self) { i in
+                    let d = i - lead + 1
+                    if d < 1 { Color.clear.frame(height: 15) }
+                    else {
+                        Text("\(d)").font(.system(size: 10, weight: d == today ? .bold : .medium).monospacedDigit())
+                            .foregroundStyle(d == today ? Color.black : .white.opacity(0.85))
+                            .frame(width: 18, height: 15)
+                            .background { if d == today { Capsule().fill(m.accent(prefs)) } }
+                            .overlay(alignment: .bottom) {
+                                if m.calendar.busyDays.contains(d) && d != today { Circle().fill(m.accent(prefs)).frame(width: 3, height: 3).offset(y: 2.5) }
+                            }
+                    }
+                }
+            }
+        }
+        .onTapGesture(count: 2) { m.calendar.openCalendar() }
+    }
+}
+
 struct UpNext: View {
     @Environment(NotchModel.self) private var m
+    var showMonth: (() -> Void)?
 
     var body: some View {
         if !m.calendar.allowed {
@@ -189,11 +249,20 @@ struct UpNext: View {
                 }
                 .buttonStyle(Chip())
             }
-        } else if m.calendar.events.isEmpty {
-            Label("Nothing in the next three days", systemImage: "calendar").font(.system(size: 12)).foregroundStyle(.white.opacity(0.5))
         } else {
             VStack(alignment: .leading, spacing: 7) {
-                ForEach(m.calendar.events.prefix(3)) { e in
+                HStack {
+                    Text("Up next").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.4))
+                    Spacer()
+                    if let showMonth {
+                        Button(action: showMonth) { Label("Month", systemImage: "calendar").font(.system(size: 11, weight: .semibold)) }
+                            .buttonStyle(Pressable()).foregroundStyle(.white.opacity(0.55))
+                    }
+                }
+                if m.calendar.events.isEmpty {
+                    Text("Nothing this week").font(.system(size: 12)).foregroundStyle(.white.opacity(0.5))
+                }
+                ForEach(m.calendar.events.prefix(2)) { e in
                     HStack(spacing: 8) {
                         Capsule().fill(e.color).frame(width: 3, height: 26)
                         VStack(alignment: .leading, spacing: 1) {

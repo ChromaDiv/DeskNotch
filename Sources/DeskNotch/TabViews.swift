@@ -217,7 +217,7 @@ struct AskView: View {
     private var hints: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Ask \(prefs.provider.title) anything, translate, or do a quick sum").font(.system(size: 13, weight: .semibold))
-            Text("Press ⌃⌥Space from any app. Sums like 1250*1.17 and conversions like 100 usd to pkr answer as you type.")
+            Text("Press ⌃⌥Space from any app. Sums like 1250*1.17 and 100 usd to pkr answer as you type.")
                 .font(.system(size: 12)).foregroundStyle(.white.opacity(0.5))
             if !m.ask.hasKey {
                 Button("Add your \(prefs.provider.title) key") { AppDelegate.shared.showSettings(tab: "ai") }.buttonStyle(Chip())

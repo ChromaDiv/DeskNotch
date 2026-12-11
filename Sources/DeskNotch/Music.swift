@@ -180,23 +180,68 @@ func averageColor(_ image: NSImage) -> Color? {
         let cache = supportDir.appendingPathComponent("lyrics", isDirectory: true)
         try? FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
         let file = cache.appendingPathComponent(SHA256.hash(data: Data(track.key.utf8)).prefix(10).map { String(format: "%02x", $0) }.joined() + ".lrc")
-        if let text = try? String(contentsOf: file, encoding: .utf8) { lines = Self.parse(text); return }
+        if let text = try? String(contentsOf: file, encoding: .utf8), !text.isEmpty { lines = Self.parse(text); return }
         task = Task { [weak self] in
-            var c = URLComponents(string: "https://lrclib.net/api/get")!
-            c.queryItems = [.init(name: "track_name", value: track.title), .init(name: "artist_name", value: track.artist),
-                            .init(name: "album_name", value: track.album), .init(name: "duration", value: String(Int(track.duration.rounded())))]
-            var req = URLRequest(url: c.url!, timeoutInterval: 8)
-            req.setValue("DeskNotch 1.0 (https://mymaclab.com)", forHTTPHeaderField: "User-Agent")
-            var synced = ""
-            if let (data, _) = try? await URLSession.shared.data(for: req),
-               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-                synced = json["syncedLyrics"] as? String ?? ""
-            }
+            let found = await Self.fetch(track)
             guard !Task.isCancelled else { return }
-            try? synced.write(to: file, atomically: true, encoding: .utf8) // an empty file remembers "no lyrics"
-            let parsed = Self.parse(synced)
-            await MainActor.run { if self?.key == track.key { self?.lines = parsed } }
+            if let found { try? found.write(to: file, atomically: true, encoding: .utf8) } // misses aren't saved, so they're tried again later
+            let parsed = Self.parse(found ?? "")
+            await MainActor.run { if self?.key == track.key { withAnimation(.smooth) { self?.lines = parsed } } }
         }
+    }
+
+    private static func get(_ path: String, _ query: [String: String]) async -> Any? {
+        var c = URLComponents(string: "https://lrclib.net/api/" + path)!
+        c.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) }
+        var req = URLRequest(url: c.url!, timeoutInterval: 8)
+        req.setValue("DeskNotch 1.0 (https://mymaclab.com)", forHTTPHeaderField: "User-Agent")
+        guard let (data, _) = try? await URLSession.shared.data(for: req) else { return nil }
+        return try? JSONSerialization.jsonObject(with: data)
+    }
+
+    /// LRC text for a song: LRCLIB's exact match first; then a search by title, picking the result whose length
+    /// matches (players often list extra artists or an "EP" album, which defeats the exact match). Plain lyrics,
+    /// when no timed ones exist, are spread across the song as an estimate.
+    static func fetch(_ t: Track) async -> String? {
+        let exact = await get("get", ["track_name": t.title, "artist_name": t.artist, "album_name": t.album, "duration": String(Int(t.duration.rounded()))]) as? [String: Any]
+        if let s = exact?["syncedLyrics"] as? String, !s.isEmpty { return s }
+        let results = (await get("search", ["track_name": cleanTitle(t.title)]) as? [[String: Any]]) ?? []
+        let artists = Set(splitArtists(t.artist))
+        func score(_ r: [String: Any]) -> Double {
+            let gap = abs((r["duration"] as? Double ?? 0) - t.duration)
+            let shared = !artists.isDisjoint(with: splitArtists(r["artistName"] as? String ?? ""))
+            return gap - (shared ? 5 : 0)
+        }
+        let close = results.filter { abs(($0["duration"] as? Double ?? 0) - t.duration) <= 4 }.sorted { score($0) < score($1) }
+        if let s = close.compactMap({ $0["syncedLyrics"] as? String }).first(where: { !$0.isEmpty }) { return s }
+        let plain = (exact?["plainLyrics"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            ?? close.compactMap { $0["plainLyrics"] as? String }.first { !$0.isEmpty }
+        return plain.map { estimate($0, duration: t.duration) }
+    }
+
+    /// "Song (feat. X) - From "Film"" → "Song"
+    static func cleanTitle(_ s: String) -> String {
+        var t = s.replacingOccurrences(of: #"\s*[\(\[][^\)\]]*[\)\]]"#, with: "", options: .regularExpression)
+        if let r = t.range(of: " - ") { t = String(t[..<r.lowerBound]) }
+        return t.trimmingCharacters(in: .whitespaces)
+    }
+
+    static func splitArtists(_ s: String) -> [String] {
+        s.lowercased().replacingOccurrences(of: #"\s*(,|&|;| and | x | feat\.?| ft\.?| - )\s*"#, with: "|", options: .regularExpression)
+            .split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    /// Untimed lyrics laid over the song by line length, from 8% to 95% of its length.
+    static func estimate(_ plain: String, duration: Double) -> String {
+        let lines = plain.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        let total = Double(lines.reduce(0) { $0 + $1.count + 8 })
+        guard total > 0 else { return "" }
+        var t = duration * 0.08
+        let span = duration * 0.87
+        return lines.map { l in
+            defer { t += span * Double(l.count + 8) / total }
+            return String(format: "[%02d:%05.2f]%@", Int(t) / 60, t.truncatingRemainder(dividingBy: 60), l)
+        }.joined(separator: "\n")
     }
 
     /// "[01:02.50] words" lines, several stamps allowed per line; blank lines kept as pauses.

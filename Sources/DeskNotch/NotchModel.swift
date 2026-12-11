@@ -17,12 +17,12 @@ enum Tab: String, CaseIterable, Identifiable {
     /// The open notch's height for this tab, below the top bar.
     var bodyHeight: CGFloat {
         switch self {
-        case .home: 176
-        case .today: 176
+        case .home: 182
+        case .today: 160
         case .shelf: 150
         case .clipboard: 236
         case .ask: 250
-        case .focus: 190
+        case .focus: 172
         }
     }
 }
@@ -60,8 +60,10 @@ struct Toast: Equatable { var text: String; var icon: String }
     let water = WaterService()
 
     static let barHeight: CGFloat = 34
-    static let maxWidth: CGFloat = NotchWidth.large.points
-    var openWidth: CGFloat { Prefs.shared.width.points }
+    static let maxWidth: CGFloat = 660
+    var openWidth: CGFloat { Self.maxWidth }
+    /// The camera housing, or on screens without one the pill, at the width chosen in Settings.
+    var closedBase: CGFloat { hasNotch ? notch.width : Prefs.shared.width.points }
 
     var activity: Activity {
         if focus.running { return .timer }
@@ -80,9 +82,21 @@ struct Toast: Equatable { var text: String; var icon: String }
         }
     }
 
-    var closedSize: CGSize { CGSize(width: notch.width + earWidth * 2, height: notch.height) }
+    var closedSize: CGSize { CGSize(width: closedBase + earWidth * 2, height: notch.height) }
 
-    var openSize: CGSize { CGSize(width: openWidth, height: max(notch.height, Self.barHeight) + tab.bodyHeight) }
+    /// Each page is as tall as what's on it: Home without lyrics, a short clipboard, an empty Ask and a single
+    /// row of shelf files all take less room, and grow as they fill.
+    var bodyHeight: CGFloat {
+        switch tab {
+        case .home: return lyrics.lines.isEmpty || !Prefs.shared.showLyrics ? 146 : 178
+        case .clipboard: return min(240, 92 + CGFloat(max(2, min(clipboard.clips.count, 5))) * 34)
+        case .ask: return ask.messages.isEmpty && ask.error == nil ? 142 : 250
+        case .shelf: return shelf.items.count > 6 ? 250 : 150
+        default: return tab.bodyHeight
+        }
+    }
+
+    var openSize: CGSize { CGSize(width: openWidth, height: max(notch.height, Self.barHeight) + bodyHeight) }
 
     var size: CGSize { expanded ? openSize : closedSize }
 

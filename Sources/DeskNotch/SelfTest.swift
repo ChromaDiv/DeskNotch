@@ -19,6 +19,10 @@ func selfTest() {
 
     let l = LyricsService.parse("[ar: x]\n[00:01.50]One\n[00:10.00][01:00.00]Chorus\n[00:05.25]\nplain")
     precondition(l.map(\.time) == [1.5, 5.25, 10, 60] && l.map(\.text) == ["One", "", "Chorus", "Chorus"], "\(l)")
+    precondition(LyricsService.cleanTitle("Kesariya (From \"Brahmastra\") - Remix") == "Kesariya")
+    precondition(LyricsService.splitArtists("Garvit - Priyansh, Jonita Gandhi & Aniket Shukla") == ["garvit", "priyansh", "jonita gandhi", "aniket shukla"])
+    let est = LyricsService.parse(LyricsService.estimate("One\n\nTwo two", duration: 100))
+    precondition(est.count == 2 && abs(est[0].time - 8) < 0.01 && est[1].time > est[0].time)
     let day = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 12))!
     let pt = PrayerService.parse(["Fajr": "05:34", "Sunrise": "07:03", "Dhuhr": "12:01 (PKT)", "Asr": "15:22", "Maghrib": "17:00", "Isha": "18:29"], on: day)
     precondition(pt.map(\.name) == PrayerService.names && Calendar.current.component(.hour, from: pt[3].date) == 15 && Calendar.current.component(.minute, from: pt[2].date) == 1)

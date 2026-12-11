@@ -36,6 +36,8 @@ final class NotchController {
     private var swipe: CGFloat = 0
     private var swipeUsed = false
     private var lastWheel = Date.distantPast
+    /// Keeps the notch open while set (screenshots and demos through the scripting hook).
+    private var holdUntil = Date.distantPast
     private let prefs = Prefs.shared
 
     static let margin: CGFloat = 24 // room for the shadow around the open notch
@@ -67,9 +69,27 @@ final class NotchController {
             self?.model.flash(name, icon: "moon.stars.fill", for: 12)
         }
         model.water.onRemind = { [weak self] in self?.model.flash("Drink water", icon: "drop.fill", for: 8) }
+        model.calendar.onSoon = { [weak self] e in
+            let mins = max(1, Int((e.start.timeIntervalSinceNow / 60).rounded()))
+            NSSound(named: "Tink")?.play()
+            self?.model.flash("\(e.title) · \(mins) min", icon: "calendar", for: 10)
+        }
+        Battery.watch { [weak self] percent, charging in
+            guard Prefs.shared.chargingAlert else { return }
+            self?.model.flash(charging ? "Charging \(percent)%" : "On battery \(percent)%", icon: charging ? "bolt.fill" : "battery.75percent", for: 3)
+        }
+        // ⌘1–⌘6 jump to a page, ⌘← and ⌘→ step through them.
+        monitors.append(NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
+            guard let self, self.model.expanded, e.window === self.panel, e.modifierFlags.contains(.command) else { return e }
+            if let n = Int(e.charactersIgnoringModifiers ?? ""), (1...Tab.allCases.count).contains(n) { self.model.go(Tab.allCases[n - 1]); return nil }
+            if e.keyCode == UInt16(kVK_RightArrow) { self.model.page(1); return nil }
+            if e.keyCode == UInt16(kVK_LeftArrow) { self.model.page(-1); return nil }
+            return e
+        } as Any)
         // Scripting: `notifyutil`-style posts open a tab or close, e.g. for Shortcuts or testing.
         DistributedNotificationCenter.default().addObserver(forName: Notification.Name("com.mymaclab.desknotch.open"), object: nil, queue: .main) { [weak self] n in
             switch n.object as? String {
+            case "hold": self?.holdUntil = Date().addingTimeInterval(8)
             case "next": self?.model.page(1)
             case "previous": self?.model.page(-1)
             case let name?: if let t = Tab(rawValue: name) { self?.open(t) }
@@ -124,7 +144,7 @@ final class NotchController {
                 }
             } else { openWork?.cancel(); openWork = nil }
         } else {
-            let keep = panel.isKeyWindow || model.ask.streaming || dragging
+            let keep = panel.isKeyWindow || model.ask.streaming || dragging || holdUntil > Date()
             if openRect.contains(p) || keep { closeWork?.cancel(); closeWork = nil }
             else if closeWork == nil {
                 let w = DispatchWorkItem { [weak self] in self?.close() }

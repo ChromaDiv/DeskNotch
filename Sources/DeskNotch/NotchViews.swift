@@ -87,6 +87,7 @@ struct NotchRoot: View {
         }
         .animation(.spring(response: 0.42, dampingFraction: 0.86), value: m.tab)
         .animation(.spring(response: 0.42, dampingFraction: 0.8), value: prefs.width)
+        .animation(.spring(response: 0.42, dampingFraction: 0.86), value: m.bodyHeight)
         .animation(.spring(response: 0.38, dampingFraction: 0.78), value: m.closedSize)
         .animation(.snappy, value: m.dropTargeted)
         .onChange(of: m.music.track) { _, t in m.lyrics.load(t) }
@@ -205,8 +206,18 @@ struct WidgetView: View {
                         .help("\(n.name) at \(n.date.formatted(date: .omitted, time: .shortened))")
                     }
                 }
+            case .event:
+                if let e = m.calendar.events.first(where: { !$0.allDay }) {
+                    HStack(spacing: 4) {
+                        Circle().fill(e.color).frame(width: 6, height: 6)
+                        Text(e.start, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
+                    }
+                    .help(e.title)
+                }
             case .time:
                 TimelineView(.everyMinute) { ctx in Text(ctx.date, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute()) }
+            case .date:
+                TimelineView(.everyMinute) { ctx in Text(ctx.date, format: .dateTime.weekday(.abbreviated).day()) }
             case .battery:
                 TimelineView(.periodic(from: .now, by: 60)) { _ in
                     if let b = Battery.read() {
@@ -290,7 +301,7 @@ struct OpenNotch: View {
                 status.frame(maxWidth: .infinity, alignment: .trailing)
             }
             .frame(height: max(m.notch.height, NotchModel.barHeight))
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 14)
 
             ZStack {
                 switch m.tab {
@@ -308,19 +319,19 @@ struct OpenNotch: View {
             .offset(x: m.bounce)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .padding(.horizontal, 20)
-            .padding(.top, 6)
-            .padding(.bottom, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 18)
         }
     }
 
     private var tabs: some View {
-        HStack(spacing: prefs.width == .compact ? 1 : 2) {
+        HStack(spacing: 2) {
             ForEach(Tab.allCases) { t in
                 Button { m.go(t) } label: {
                     Image(systemName: t.icon)
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(m.tab == t ? m.accent(prefs) : .white.opacity(0.55))
-                        .frame(width: prefs.width == .compact ? 24 : 28, height: 24)
+                        .frame(width: 28, height: 24)
                         .background {
                             if m.tab == t {
                                 Capsule().fill(m.accent(prefs).opacity(0.18)).matchedGeometryEffect(id: "tab", in: tabNS)
@@ -335,8 +346,8 @@ struct OpenNotch: View {
     }
 
     private var status: some View {
-        HStack(spacing: prefs.width == .compact ? 8 : 12) {
-            if let temp = m.weather.temp, prefs.width != .compact {
+        HStack(spacing: 12) {
+            if let temp = m.weather.temp {
                 HStack(spacing: 4) {
                     Image(systemName: m.weather.symbol).symbolRenderingMode(.multicolor).font(.system(size: 12))
                     Text("\(Int(temp.rounded()))°").font(.system(size: 12, weight: .semibold).monospacedDigit())
@@ -344,7 +355,7 @@ struct OpenNotch: View {
                 .foregroundStyle(.white.opacity(0.85))
             }
             TimelineView(.everyMinute) { ctx in
-                Text(ctx.date, format: prefs.width == .compact ? .dateTime.hour().minute() : .dateTime.weekday(.abbreviated).hour().minute())
+                Text(ctx.date, format: .dateTime.weekday(.abbreviated).hour().minute())
                     .font(.system(size: 12, weight: .semibold).monospacedDigit()).foregroundStyle(.white.opacity(0.85))
             }
             Button { AppDelegate.shared.showSettings() } label: {

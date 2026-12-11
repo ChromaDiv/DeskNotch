@@ -31,8 +31,9 @@ struct GeneralSettings: View {
                     ForEach(NotchStyle.allCases) { s in StyleCard(style: s, selected: prefs.style == s) { withAnimation(.spring(response: 0.35)) { prefs.style = s } } }
                 }
                 .padding(.vertical, 4)
-                Picker("Width when open", selection: $prefs.width) { ForEach(NotchWidth.allCases) { Text($0.title).tag($0) } }
+                Picker("Pill width", selection: $prefs.width) { ForEach(NotchWidth.allCases) { Text($0.title).tag($0) } }
                     .pickerStyle(.segmented)
+                    .help("How wide the closed notch is on a screen without a camera notch.")
                 LabeledContent("Accent") {
                     HStack(spacing: 10) {
                         ForEach(Accent.allCases) { a in
@@ -72,9 +73,14 @@ struct GeneralSettings: View {
                         do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
                         catch { login = SMAppService.mainApp.status == .enabled }
                     }
+                Picker("Mention events", selection: $prefs.eventAlert) {
+                    Text("Never").tag(0)
+                    ForEach([5, 10, 15, 30], id: \.self) { Text("\($0) minutes before").tag($0) }
+                }
+                Toggle("Show the battery when you plug in or unplug", isOn: $prefs.chargingAlert)
                 LabeledContent("Ask from anywhere", value: "⌃⌥Space")
                 LabeledContent("Copy text from the screen", value: "⌃⌥O")
-                LabeledContent("Turn pages", value: "Swipe sideways with two fingers")
+                LabeledContent("Turn pages", value: "Swipe sideways, or ⌘← ⌘→, ⌘1–6")
             }
             Section("Clipboard") {
                 Picker("Keep", selection: $prefs.clipLimit) {

@@ -15,6 +15,11 @@ import Vision
         let color: Color
     }
     private(set) var events: [Event] = []
+    /// Days of the shown month that have something on them.
+    private(set) var busyDays: Set<Int> = []
+    private(set) var month = Calendar.current.dateInterval(of: .month, for: Date())!
+    var onSoon: ((Event) -> Void)?
+    private var told: Set<String> = []
     private(set) var allowed = false
     private(set) var asked = false
     private let store = EKEventStore()
@@ -25,7 +30,39 @@ import Vision
         asked = s != .notDetermined
         NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in self?.refresh() }
         Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in self?.refresh() }
+        Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in self?.remind() }
         refresh()
+    }
+
+    /// Mentions each event once, a few minutes before it starts.
+    private func remind() {
+        let lead = Double(Prefs.shared.eventAlert) * 60
+        guard allowed, lead > 0 else { return }
+        let now = Date()
+        for e in events where !e.allDay && e.start > now && e.start.timeIntervalSince(now) <= lead && !told.contains(e.id + e.start.description) {
+            told.insert(e.id + e.start.description)
+            onSoon?(e)
+        }
+    }
+
+    func showMonth(_ step: Int) {
+        let cal = Calendar.current
+        let base = step == 0 ? Date() : cal.date(byAdding: .month, value: step, to: month.start)!
+        withAnimation(.snappy) { month = cal.dateInterval(of: .month, for: base)! }
+        loadMonth()
+    }
+
+    private func loadMonth() {
+        guard allowed else { return }
+        let cal = Calendar.current
+        let days = store.events(matching: store.predicateForEvents(withStart: month.start, end: month.end, calendars: nil))
+            .flatMap { e -> [Int] in
+                var out: [Int] = []
+                var d = max(cal.startOfDay(for: e.startDate), month.start)
+                while d < min(e.endDate, month.end) { out.append(cal.component(.day, from: d)); d = cal.date(byAdding: .day, value: 1, to: d)! }
+                return out
+            }
+        busyDays = Set(days)
     }
 
     func request() {
@@ -37,7 +74,7 @@ import Vision
     func refresh() {
         guard allowed else { return }
         let now = Date()
-        let end = Calendar.current.date(byAdding: .day, value: 3, to: Calendar.current.startOfDay(for: now))!
+        let end = Calendar.current.date(byAdding: .day, value: 7, to: Calendar.current.startOfDay(for: now))!
         let found = store.events(matching: store.predicateForEvents(withStart: now, end: end, calendars: nil))
             .filter { $0.endDate > now }
             .sorted { $0.startDate < $1.startDate }
@@ -45,6 +82,7 @@ import Vision
             .map { Event(id: $0.eventIdentifier ?? UUID().uuidString, title: $0.title ?? "Event", start: $0.startDate, end: $0.endDate,
                          allDay: $0.isAllDay, color: Color(nsColor: $0.calendar.color ?? .systemBlue)) }
         if found != events { withAnimation(.smooth) { events = Array(found) } }
+        loadMonth()
     }
 
     func openCalendar() { NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Calendar.app")) }
@@ -281,6 +319,18 @@ struct Todo: Codable, Identifiable, Equatable { var id = UUID(); var text: Strin
 
 /// The Mac's battery, if it has one.
 enum Battery {
+    /// Calls back (on the main thread) when the charger is plugged in or out.
+    static func watch(_ changed: @escaping (Int, Bool) -> Void) {
+        var last = read()?.charging
+        let box = Unmanaged.passRetained(Callback { if let b = read(), b.charging != last { last = b.charging; changed(b.percent, b.charging) } })
+        if let src = IOPSNotificationCreateRunLoopSource({ ctx in
+            Unmanaged<Callback>.fromOpaque(ctx!).takeUnretainedValue().run()
+        }, box.toOpaque())?.takeRetainedValue() {
+            CFRunLoopAddSource(CFRunLoopGetMain(), src, .defaultMode)
+        }
+    }
+    private final class Callback { let run: () -> Void; init(_ r: @escaping () -> Void) { run = r } }
+
     static func read() -> (percent: Int, charging: Bool)? {
         guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
