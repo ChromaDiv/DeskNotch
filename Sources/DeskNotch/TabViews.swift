@@ -1,3 +1,4 @@
+import QuickLookThumbnailing
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -29,10 +30,12 @@ struct ShelfView: View {
                     Button { m.shelf.airDrop(m.shelf.items) } label: { Label("AirDrop all", systemImage: "airplayaudio") }.buttonStyle(Chip())
                     Button("Clear") { m.shelf.clear() }.buttonStyle(Chip())
                 }
-                ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 8)], spacing: 8) {
+                // One row that scrolls sideways: fits the page's height, with room above for the remove badge.
+                ScrollView(.horizontal) {
+                    HStack(spacing: 10) {
                         ForEach(m.shelf.items, id: \.self) { ShelfTile(url: $0) }
                     }
+                    .padding(.top, 7).padding(.horizontal, 4).padding(.bottom, 4)
                 }
                 .scrollIndicators(.never)
             }
@@ -44,15 +47,20 @@ struct ShelfTile: View {
     @Environment(NotchModel.self) private var m
     var url: URL
     @Local private var hover = false
+    /// A Quick Look preview (the picture itself for images); the file's icon until it arrives.
+    @Local private var thumb: NSImage?
 
     var body: some View {
         VStack(spacing: 6) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 46, height: 46)
-                .shadow(color: .black.opacity(0.4), radius: 6, y: 3)
-            Text(url.lastPathComponent).font(.system(size: 10.5, weight: .medium)).lineLimit(2).multilineTextAlignment(.center)
-                .frame(width: 76)
+            Image(nsImage: thumb ?? NSWorkspace.shared.icon(forFile: url.path)).resizable().aspectRatio(contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: thumb == nil ? 0 : 5, style: .continuous))
+                .frame(width: 62, height: 40)
+                .shadow(color: .black.opacity(0.4), radius: 5, y: 2)
+            Text(url.lastPathComponent).font(.system(size: 10.5, weight: .medium)).lineLimit(1).truncationMode(.middle)
+                .frame(width: 84)
+                .help(url.lastPathComponent)
         }
-        .padding(8)
+        .padding(.horizontal, 8).padding(.vertical, 9)
         .background(.primary.opacity(hover ? 0.1 : 0.04), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(alignment: .topTrailing) {
             if hover {
@@ -66,6 +74,10 @@ struct ShelfTile: View {
         .animation(.spring(response: 0.25, dampingFraction: 0.7), value: hover)
         .onHover { hover = $0 }
         .onDrag { NSItemProvider(contentsOf: url) ?? NSItemProvider() }
+        .task(id: url) {
+            let req = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 124, height: 80), scale: 2, representationTypes: .thumbnail)
+            if let rep = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: req) { thumb = rep.nsImage }
+        }
         .onTapGesture(count: 2) { NSWorkspace.shared.open(url) }
         .contextMenu {
             Button("Open") { NSWorkspace.shared.open(url) }
