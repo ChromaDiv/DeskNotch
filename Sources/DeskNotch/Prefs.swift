@@ -95,6 +95,8 @@ enum Provider: String, CaseIterable, Identifiable {
     /// Minutes before an event to mention it in the notch; 0 turns it off.
     var eventAlert: Int { didSet { d.set(eventAlert, forKey: "eventAlert") } }
     var chargingAlert: Bool { didSet { d.set(chargingAlert, forKey: "chargingAlert") } }
+    /// Pages switched off in Settings (raw values of Tab).
+    var hiddenTabs: [String] { didSet { d.set(hiddenTabs, forKey: "hiddenTabs") } }
     var levelHUD: Bool { didSet { d.set(levelHUD, forKey: "levelHUD") } }
     var replaceHUD: Bool { didSet { d.set(replaceHUD, forKey: "replaceHUD") } }
     var volumeClick: Bool { didSet { d.set(volumeClick, forKey: "volumeClick") } }
@@ -138,6 +140,7 @@ enum Provider: String, CaseIterable, Identifiable {
         waterEvery = d.integer(forKey: "waterEvery")
         eventAlert = d.integer(forKey: "eventAlert")
         chargingAlert = d.bool(forKey: "chargingAlert")
+        hiddenTabs = d.stringArray(forKey: "hiddenTabs") ?? []
         levelHUD = d.bool(forKey: "levelHUD")
         replaceHUD = d.bool(forKey: "replaceHUD")
         volumeClick = d.bool(forKey: "volumeClick")

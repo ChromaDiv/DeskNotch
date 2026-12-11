@@ -430,7 +430,7 @@ struct OpenNotch: View {
 
     private var tabs: some View {
         HStack(spacing: 2) {
-            ForEach(Tab.allCases) { t in
+            ForEach(m.tabs) { t in
                 Button { m.go(t) } label: {
                     Image(systemName: t.icon)
                         .font(.system(size: 12.5, weight: .semibold))

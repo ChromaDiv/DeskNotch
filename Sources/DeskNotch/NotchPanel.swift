@@ -111,7 +111,7 @@ final class NotchController {
         // ⌘1–⌘8 jump to a page, ⌘← and ⌘→ step through them.
         monitors.append(NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
             guard let self, self.model.expanded, e.window === self.panel, e.modifierFlags.contains(.command) else { return e }
-            if let n = Int(e.charactersIgnoringModifiers ?? ""), (1...Tab.allCases.count).contains(n) { self.model.go(Tab.allCases[n - 1]); return nil }
+            if let n = Int(e.charactersIgnoringModifiers ?? ""), (1...self.model.tabs.count).contains(n) { self.model.go(self.model.tabs[n - 1]); return nil }
             if e.keyCode == UInt16(kVK_RightArrow) { self.model.page(1); return nil }
             if e.keyCode == UInt16(kVK_LeftArrow) { self.model.page(-1); return nil }
             return e
@@ -201,6 +201,8 @@ final class NotchController {
         guard !model.expanded || tab != nil else { return }
         panel.ignoresMouseEvents = false
         if prefs.haptics && !model.expanded && !model.touched { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
+        // A page switched off in Settings isn't shown on hover; shortcuts (⌃⌥Space, alerts) still open theirs.
+        if tab == nil && !model.tabs.contains(model.tab) { model.tab = model.tabs[0] }
         withAnimation(Motion.open) {
             if let tab { model.tab = tab }
             model.expanded = true

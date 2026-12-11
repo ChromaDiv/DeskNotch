@@ -82,6 +82,11 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
     var focusAsk = 0
     /// Brief message beside the closed notch ("Copied", "Asr", "Drink water").
     var toast: Toast?
+    /// The pages switched on in Settings, in order; never empty.
+    var tabs: [Tab] {
+        let on = Tab.allCases.filter { !Prefs.shared.hiddenTabs.contains($0.rawValue) }
+        return on.isEmpty ? [.home] : on
+    }
     /// Focus page: 0 focus timer, 1 countdown timer, 2 stopwatch.
     var clockMode = 0
 
@@ -181,8 +186,9 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
 
     /// Moves to the page `step` away (swipes, the wheel); past either end it just bounces.
     func page(_ step: Int) {
-        let all = Tab.allCases
-        let i = all.firstIndex(of: tab)! + step
+        let all = tabs
+        guard let here = all.firstIndex(of: tab) else { go(all[0]); return }
+        let i = here + step
         guard all.indices.contains(i) else {
             withAnimation(.spring(response: 0.16, dampingFraction: 0.7)) { bounce = CGFloat(-step) * 22; drag = 0 }
             withAnimation(Motion.settle.delay(0.1)) { bounce = 0 }
@@ -193,7 +199,7 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
 
     func go(_ t: Tab) {
         guard t != tab else { return }
-        direction = Tab.allCases.firstIndex(of: t)! > Tab.allCases.firstIndex(of: tab)! ? 1 : -1
+        direction = (Tab.allCases.firstIndex(of: t)! > Tab.allCases.firstIndex(of: tab)!) ? 1 : -1
         withAnimation(Motion.page) { tab = t; drag = 0 }
     }
 }

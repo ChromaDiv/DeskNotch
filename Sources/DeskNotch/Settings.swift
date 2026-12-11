@@ -57,6 +57,18 @@ struct GeneralSettings: View {
                 }
             }
             Section {
+                ForEach(Tab.allCases) { t in
+                    let on = !prefs.hiddenTabs.contains(t.rawValue)
+                    Toggle(isOn: Binding(get: { on }, set: { v in
+                        if v { prefs.hiddenTabs.removeAll { $0 == t.rawValue } } else { prefs.hiddenTabs.append(t.rawValue) }
+                    })) { Label(t.title, systemImage: t.icon) }
+                    // Keep at least one page.
+                    .disabled(on && Tab.allCases.count - prefs.hiddenTabs.count <= 1)
+                }
+            } header: { Text("Pages") } footer: {
+                Text("Switched-off pages leave the tab bar. Their shortcuts still work.").foregroundStyle(.secondary)
+            }
+            Section {
                 Picker("Left of the camera", selection: $prefs.leftWidget) { ForEach(Widget.allCases) { Text($0.title).tag($0) } }
                 Picker("Right of the camera", selection: $prefs.rightWidget) { ForEach(Widget.allCases) { Text($0.title).tag($0) } }
             } header: { Text("Closed notch") } footer: {
