@@ -36,12 +36,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func grab() { controller.grabText() }
     @objc private func openSettings() { showSettings() }
 
-    func showSettings(tab: String = "general") {
+    func showSettings(tab: String = "appearance") {
         controller.close()
-        settingsTab.selection = tab
+        settingsTab.open(tab)
         if settings == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 580, height: 790), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 780, height: 600), styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
+                             backing: .buffered, defer: false)
             w.title = "DeskNotch Settings"
+            w.titlebarAppearsTransparent = true
+            w.titleVisibility = .hidden // each page has its own big title
+            w.toolbarStyle = .unified
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: SettingsView(tab: settingsTab).environment(Prefs.shared))
             w.center()

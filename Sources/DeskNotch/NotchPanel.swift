@@ -136,6 +136,7 @@ final class NotchController {
             switch n.object as? String {
             case "hold": self?.holdUntil = Date().addingTimeInterval(8)
             case "settings": AppDelegate.shared.showSettings()
+            case let o? where o.hasPrefix("settings:"): AppDelegate.shared.showSettings(tab: String(o.dropFirst(9)))
             case "next": self?.model.page(1)
             case "previous": self?.model.page(-1)
             case let name?: if let t = Tab(rawValue: name) { self?.open(t) }
