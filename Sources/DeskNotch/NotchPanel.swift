@@ -19,11 +19,8 @@ final class NotchPanel: NSPanel {
     }
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
-    /// Glass and frosted surfaces draw faded in a window that isn't key; the notch should always look its best,
-    /// even before you click it.
-    override var isKeyWindow: Bool { true }
-    /// Whether it really has the keyboard.
-    var hasKeyboard: Bool { NSApp.keyWindow === self }
+    /// Whether it has the keyboard.
+    var hasKeyboard: Bool { isKeyWindow }
 }
 
 /// Clicks land on the notch's buttons straight away, without a first click just to activate the panel.
@@ -210,6 +207,10 @@ final class NotchController {
         closeWork?.cancel(); closeWork = nil
         guard !model.expanded || tab != nil else { return }
         panel.ignoresMouseEvents = false
+        // Key from the moment it opens: glass and frosted themes draw faded in a window that isn't key, and the
+        // first click would only make it key instead of pressing the button. The panel is non-activating, so the
+        // app you're in stays in front; typing goes back to it when the notch closes.
+        panel.makeKey()
         if prefs.haptics && !model.expanded && !model.touched { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
         // A page switched off in Settings isn't shown on hover; shortcuts (⌃⌥Space, alerts) still open theirs.
         if tab == nil && !model.tabs.contains(model.tab) { model.tab = model.tabs[0] }
