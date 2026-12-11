@@ -181,7 +181,7 @@ struct ThemeFill: View {
     }
 }
 
-/// Black, with a small, faint glow of your accent colour in the top-right corner that slowly grows and fades (every 20 s).
+/// Black, with a small, faint glow of your accent colour near the top-left that slowly grows and fades (every 20 s).
 struct TwilightSurface: View {
     var outline: NotchOutline
     var t: Double
@@ -192,8 +192,8 @@ struct TwilightSurface: View {
         let a = 0.08 + 0.1 * breath                      // only a hint
         ZStack {
             outline.fill(.black)
-            // Just a small touch of colour in the top-right corner; the rest stays black.
-            RadialGradient(colors: [accent.opacity(a), .clear], center: UnitPoint(x: 0.95, y: 0), startRadius: 0, endRadius: 170)
+            // Just a small touch of colour near the top-left, set in a little from the edges; the rest stays black.
+            RadialGradient(colors: [accent.opacity(a), .clear], center: UnitPoint(x: 0.12, y: 0.2), startRadius: 0, endRadius: 170)
                 .clipShape(outline)
             outline.stroke(.white.opacity(0.07), lineWidth: 0.75)
         }
