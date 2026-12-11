@@ -320,15 +320,46 @@ struct Chip: ButtonStyle {
     /// A filled, coloured chip for the page's main action.
     var fill: Color? = nil
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(fill == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(Color.white))
-            .padding(.horizontal, compact ? 8 : fill == nil ? 11 : 14).padding(.vertical, 6)
+        if let fill { MainChip(label: configuration.label, fill: fill, pressed: configuration.isPressed) }
+        else {
+            configuration.label
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.primary)
+                .padding(.horizontal, compact ? 8 : 11).padding(.vertical, 6)
+                .background(Capsule().fill(.primary.opacity(configuration.isPressed ? 0.2 : 0.1)))
+                .scaleEffect(configuration.isPressed ? 0.95 : 1)
+                .animation(.spring(response: 0.2, dampingFraction: 0.6), value: configuration.isPressed)
+        }
+    }
+}
+
+/// The page's one main button: a rich two-tone capsule with a glassy top edge and a glow in its own colour,
+/// that lifts on hover and squishes when pressed.
+struct MainChip<L: View>: View {
+    var label: L
+    var fill: Color
+    var pressed: Bool
+    @Local private var hover = false
+
+    var body: some View {
+        let deep = Color(nsColor: NSColor(fill).blended(withFraction: 0.35, of: .black) ?? NSColor(fill))
+        let bright = Color(nsColor: NSColor(fill).blended(withFraction: 0.12, of: .white) ?? NSColor(fill))
+        label
+            .font(.system(size: 12.5, weight: .bold))
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.25), radius: 0.5, y: 0.5)
+            .padding(.horizontal, 15).padding(.vertical, 7)
             .background {
-                if let fill { Capsule().fill(fill.gradient).brightness(configuration.isPressed ? -0.08 : 0) }
-                else { Capsule().fill(.primary.opacity(configuration.isPressed ? 0.2 : 0.1)) }
+                Capsule().fill(LinearGradient(colors: [bright, deep], startPoint: .top, endPoint: .bottom))
+                    // Glassy highlight along the top, fading by the middle.
+                    .overlay(Capsule().inset(by: 1).fill(LinearGradient(colors: [.white.opacity(0.35), .clear], startPoint: .top, endPoint: .center)).padding(.bottom, 6))
+                    .overlay(Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom), lineWidth: 0.75))
+                    .brightness(pressed ? -0.1 : hover ? 0.05 : 0)
             }
-            .scaleEffect(configuration.isPressed ? 0.95 : 1)
-            .animation(.spring(response: 0.2, dampingFraction: 0.6), value: configuration.isPressed)
+            .shadow(color: fill.opacity(pressed ? 0.2 : hover ? 0.6 : 0.4), radius: hover ? 10 : 6, y: pressed ? 1 : 3)
+            .scaleEffect(pressed ? 0.94 : hover ? 1.04 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: pressed)
+            .animation(.spring(response: 0.3, dampingFraction: 0.7), value: hover)
+            .onHover { hover = $0 }
     }
 }
