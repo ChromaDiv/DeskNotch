@@ -40,7 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.close()
         settingsTab.selection = tab
         if settings == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 580, height: 540), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 580, height: 620), styleMask: [.titled, .closable], backing: .buffered, defer: false)
             w.title = "DeskNotch Settings"
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: SettingsView(tab: settingsTab).environment(Prefs.shared))

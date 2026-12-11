@@ -119,7 +119,7 @@ final class NotchController {
 
     private func rect(_ size: CGSize, pad: CGFloat) -> NSRect {
         guard let s = screen else { return .zero }
-        let floatGap: CGFloat = prefs.style == .floating ? 6 : 0
+        let floatGap: CGFloat = prefs.style.floats ? 6 : 0
         return NSRect(x: s.frame.midX - size.width / 2, y: s.frame.maxY - size.height - floatGap, width: size.width, height: size.height + floatGap)
             .insetBy(dx: -pad, dy: -pad)
     }

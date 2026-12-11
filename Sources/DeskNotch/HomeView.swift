@@ -7,7 +7,7 @@ struct HomeView: View {
     var body: some View {
         HStack(alignment: .top, spacing: 18) {
             NowPlaying(ns: ns).frame(width: min(360, m.openWidth - 252))
-            Rectangle().fill(.white.opacity(0.08)).frame(width: 1).padding(.vertical, 4)
+            Rectangle().fill(.primary.opacity(0.08)).frame(width: 1).padding(.vertical, 4)
             RightColumn().frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -31,7 +31,7 @@ struct NowPlaying: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(track.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
                             .contentTransition(.opacity)
-                        Text(track.artist).font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                        Text(track.artist).font(.system(size: 12.5)).foregroundStyle(.primary.opacity(0.6)).lineLimit(1)
                         Spacer(minLength: 6)
                         Scrubber(track: track)
                         Controls()
@@ -48,7 +48,7 @@ struct NowPlaying: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Nothing playing").font(.system(size: 15, weight: .semibold))
                     Text("Play something in Music or Spotify and it shows up here, with lyrics.")
-                        .font(.system(size: 12)).foregroundStyle(.white.opacity(0.55)).fixedSize(horizontal: false, vertical: true)
+                        .font(.system(size: 12)).foregroundStyle(.primary.opacity(0.55)).fixedSize(horizontal: false, vertical: true)
                     Button("Open Music") { m.music.openPlayer() }.buttonStyle(Chip())
                 }
             }
@@ -70,7 +70,7 @@ struct Scrubber: View {
             VStack(spacing: 3) {
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(.white.opacity(0.14))
+                        Capsule().fill(.primary.opacity(0.14))
                         Capsule().fill(m.accent(prefs).gradient).frame(width: max(4, g.size.width * frac))
                     }
                     .frame(height: hover || dragging != nil ? 6 : 4)
@@ -84,7 +84,7 @@ struct Scrubber: View {
                 HStack {
                     Text(clock(pos)); Spacer(); Text("-" + clock(max(0, track.duration - pos)))
                 }
-                .font(.system(size: 9.5, weight: .medium).monospacedDigit()).foregroundStyle(.white.opacity(0.45))
+                .font(.system(size: 9.5, weight: .medium).monospacedDigit()).foregroundStyle(.primary.opacity(0.45))
             }
         }
         .onHover { h in withAnimation(.snappy(duration: 0.2)) { hover = h } }
@@ -130,7 +130,7 @@ struct LyricLine: View {
                         .font(.system(size: 14, weight: .semibold)).foregroundStyle(m.accent(prefs))
                         .id("c\(i ?? -1)")
                         .transition(.asymmetric(insertion: .push(from: .bottom), removal: .push(from: .bottom)).combined(with: .opacity))
-                    Text(next).font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.35))
+                    Text(next).font(.system(size: 12, weight: .medium)).foregroundStyle(.primary.opacity(0.35))
                         .id("n\(i ?? -1)")
                         .transition(.push(from: .bottom).combined(with: .opacity))
                 }
@@ -155,16 +155,16 @@ struct WeatherCard: View {
             .buttonStyle(Chip())
         } else if let t = m.weather.temp {
             HStack(spacing: 10) {
-                Image(systemName: m.weather.symbol).symbolRenderingMode(.multicolor).font(.system(size: 26))
+                Image(systemName: m.weather.symbol).symbolRenderingMode(prefs.style.isLight ? .hierarchical : .multicolor).font(.system(size: 26))
                     .symbolEffect(.pulse, options: .nonRepeating, value: m.weather.code)
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text("\(Int(t.rounded()))°").font(.system(size: 22, weight: .semibold).monospacedDigit())
                         if let h = m.weather.high, let l = m.weather.low {
-                            Text("\(Int(h.rounded()))° / \(Int(l.rounded()))°").font(.system(size: 11, weight: .medium).monospacedDigit()).foregroundStyle(.white.opacity(0.5))
+                            Text("\(Int(h.rounded()))° / \(Int(l.rounded()))°").font(.system(size: 11, weight: .medium).monospacedDigit()).foregroundStyle(.primary.opacity(0.5))
                         }
                     }
-                    Text("\(prefs.city) · \(m.weather.summary)").font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                    Text("\(prefs.city) · \(m.weather.summary)").font(.system(size: 11.5)).foregroundStyle(.primary.opacity(0.6)).lineLimit(1)
                 }
             }
         }
@@ -208,19 +208,19 @@ struct MonthView: View {
                     Button { m.calendar.showMonth(1) } label: { Image(systemName: "chevron.right") }
                     Button { m.calendar.showMonth(0); close() } label: { Image(systemName: "xmark") }
                 }
-                .font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.6)).buttonStyle(Pressable())
+                .font(.system(size: 10, weight: .bold)).foregroundStyle(.primary.opacity(0.6)).buttonStyle(Pressable())
             }
             let cols = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
             LazyVGrid(columns: cols, spacing: 1) {
                 ForEach(0..<7, id: \.self) { i in
-                    Text(cal.veryShortWeekdaySymbols[(i + cal.firstWeekday - 1) % 7]).font(.system(size: 9, weight: .semibold)).foregroundStyle(.white.opacity(0.35))
+                    Text(cal.veryShortWeekdaySymbols[(i + cal.firstWeekday - 1) % 7]).font(.system(size: 9, weight: .semibold)).foregroundStyle(.primary.opacity(0.35))
                 }
                 ForEach(0..<(lead + days), id: \.self) { i in
                     let d = i - lead + 1
                     if d < 1 { Color.clear.frame(height: 15) }
                     else {
                         Text("\(d)").font(.system(size: 10, weight: d == today ? .bold : .medium).monospacedDigit())
-                            .foregroundStyle(d == today ? Color.black : .white.opacity(0.85))
+                            .foregroundStyle(d == today ? Color.black : Color.primary.opacity(0.85))
                             .frame(width: 18, height: 15)
                             .background { if d == today { Capsule().fill(m.accent(prefs)) } }
                             .overlay(alignment: .bottom) {
@@ -241,7 +241,7 @@ struct UpNext: View {
     var body: some View {
         if !m.calendar.allowed {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Your next events can show here.").font(.system(size: 12)).foregroundStyle(.white.opacity(0.55))
+                Text("Your next events can show here.").font(.system(size: 12)).foregroundStyle(.primary.opacity(0.55))
                 Button(m.calendar.asked ? "Allow in System Settings" : "Show my calendar") {
                     if m.calendar.asked {
                         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!)
@@ -252,22 +252,22 @@ struct UpNext: View {
         } else {
             VStack(alignment: .leading, spacing: 7) {
                 HStack {
-                    Text("Up next").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.4))
+                    Text("Up next").font(.system(size: 11, weight: .semibold)).foregroundStyle(.primary.opacity(0.4))
                     Spacer()
                     if let showMonth {
                         Button(action: showMonth) { Label("Month", systemImage: "calendar").font(.system(size: 11, weight: .semibold)) }
-                            .buttonStyle(Pressable()).foregroundStyle(.white.opacity(0.55))
+                            .buttonStyle(Pressable()).foregroundStyle(.primary.opacity(0.55))
                     }
                 }
                 if m.calendar.events.isEmpty {
-                    Text("Nothing this week").font(.system(size: 12)).foregroundStyle(.white.opacity(0.5))
+                    Text("Nothing this week").font(.system(size: 12)).foregroundStyle(.primary.opacity(0.5))
                 }
                 ForEach(m.calendar.events.prefix(2)) { e in
                     HStack(spacing: 8) {
                         Capsule().fill(e.color).frame(width: 3, height: 26)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(e.title).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
-                            Text(when(e)).font(.system(size: 11).monospacedDigit()).foregroundStyle(.white.opacity(0.5))
+                            Text(when(e)).font(.system(size: 11).monospacedDigit()).foregroundStyle(.primary.opacity(0.5))
                         }
                     }
                     .contentShape(Rectangle())
@@ -295,7 +295,7 @@ struct Chip: ButtonStyle {
         configuration.label
             .font(.system(size: 12, weight: .semibold))
             .padding(.horizontal, 11).padding(.vertical, 6)
-            .background(.white.opacity(configuration.isPressed ? 0.2 : 0.1), in: Capsule())
+            .background(.primary.opacity(configuration.isPressed ? 0.2 : 0.1), in: Capsule())
             .scaleEffect(configuration.isPressed ? 0.95 : 1)
             .animation(.spring(response: 0.2, dampingFraction: 0.6), value: configuration.isPressed)
     }

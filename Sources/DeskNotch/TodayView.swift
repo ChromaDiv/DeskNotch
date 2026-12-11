@@ -8,7 +8,7 @@ struct TodayView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             prayers
-            Rectangle().fill(.white.opacity(0.08)).frame(height: 1)
+            Rectangle().fill(.primary.opacity(0.08)).frame(height: 1)
             water
         }
     }
@@ -18,7 +18,7 @@ struct TodayView: View {
             EmptyView()
         } else if prefs.city.isEmpty {
             HStack {
-                Label("Prayer times need your city", systemImage: "moon.stars.fill").font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.6))
+                Label("Prayer times need your city", systemImage: "moon.stars.fill").font(.system(size: 12.5, weight: .medium)).foregroundStyle(.primary.opacity(0.6))
                 Spacer()
                 Button("Add your city") { AppDelegate.shared.showSettings(tab: "weather") }.buttonStyle(Chip())
             }
@@ -30,10 +30,10 @@ struct TodayView: View {
                         let isNext = p.id == next?.id
                         let past = p.date < ctx.date
                         VStack(spacing: 3) {
-                            Text(p.name).font(.system(size: 11, weight: .semibold)).foregroundStyle(isNext ? m.accent(prefs) : .white.opacity(past ? 0.35 : 0.6))
+                            Text(p.name).font(.system(size: 11, weight: .semibold)).foregroundStyle(isNext ? m.accent(prefs) : .primary.opacity(past ? 0.35 : 0.6))
                             Text(p.date, format: .dateTime.hour(.defaultDigits(amPM: .abbreviated)).minute())
                                 .font(.system(size: 13.5, weight: .semibold).monospacedDigit())
-                                .foregroundStyle(.white.opacity(past && !isNext ? 0.4 : 0.95))
+                                .foregroundStyle(.primary.opacity(past && !isNext ? 0.4 : 0.95))
                             Text(isNext ? countdown(p.date.timeIntervalSince(ctx.date)) : " ")
                                 .font(.system(size: 10, weight: .medium).monospacedDigit()).foregroundStyle(m.accent(prefs))
                                 .contentTransition(.numericText(countsDown: true))
@@ -63,13 +63,13 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(m.water.count) of \(prefs.waterGoal) glasses").font(.system(size: 13, weight: .semibold)).contentTransition(.numericText())
                 Text(prefs.waterEvery > 0 ? "Reminder every \(prefs.waterEvery) min" : "Reminders off · Settings")
-                    .font(.system(size: 11)).foregroundStyle(.white.opacity(0.45))
+                    .font(.system(size: 11)).foregroundStyle(.primary.opacity(0.45))
             }
             Spacer(minLength: 6)
             HStack(spacing: 3) {
                 ForEach(0..<max(prefs.waterGoal, m.water.count), id: \.self) { i in
                     Capsule()
-                        .fill(i < m.water.count ? AnyShapeStyle(Color(red: 0.35, green: 0.72, blue: 1).gradient) : AnyShapeStyle(.white.opacity(0.1)))
+                        .fill(i < m.water.count ? AnyShapeStyle(Color(red: 0.35, green: 0.72, blue: 1).gradient) : AnyShapeStyle(.primary.opacity(0.1)))
                         .frame(width: 9, height: 24)
                         .scaleEffect(y: i < m.water.count ? 1 : 0.8, anchor: .bottom)
                 }

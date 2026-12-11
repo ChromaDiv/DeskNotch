@@ -15,7 +15,7 @@ struct SettingsView: View {
             TodaySettings().tabItem { Label("Today", systemImage: "sun.horizon") }.tag("today")
             AboutView().tabItem { Label("About", systemImage: "info.circle") }.tag("about")
         }
-        .frame(width: 580, height: 540)
+        .frame(width: 580, height: 620)
     }
 }
 
@@ -27,7 +27,7 @@ struct GeneralSettings: View {
         @Bindable var prefs = prefs
         Form {
             Section("Look") {
-                HStack(spacing: 12) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
                     ForEach(NotchStyle.allCases) { s in StyleCard(style: s, selected: prefs.style == s) { withAnimation(.spring(response: 0.35)) { prefs.style = s } } }
                 }
                 .padding(.vertical, 4)
@@ -109,7 +109,7 @@ struct StyleCard: View {
             VStack(spacing: 8) {
                 ZStack(alignment: .top) {
                     LinearGradient(colors: [Color(red: 0.36, green: 0.42, blue: 0.62), Color(red: 0.78, green: 0.5, blue: 0.5)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    preview.padding(.top, style == .floating ? 5 : 0)
+                    preview.padding(.top, style.floats ? 5 : 0)
                 }
                 .frame(width: 140, height: 70)
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -125,11 +125,16 @@ struct StyleCard: View {
     }
 
     @ViewBuilder private var preview: some View {
-        let shape = NotchOutline(flare: style == .floating ? 0 : 5, radius: style == .floating ? 12 : 12, floating: style == .floating)
+        let shape = NotchOutline(flare: style.floats ? 0 : 5, radius: 12, floating: style.floats)
         switch style {
         case .classic: shape.fill(.black).frame(width: 100, height: 40)
         case .glass: shape.fill(.ultraThinMaterial).overlay(shape.fill(.black.opacity(0.25))).frame(width: 100, height: 40)
         case .floating: shape.fill(.black.opacity(0.92)).frame(width: 96, height: 36).shadow(radius: 4, y: 2)
+        case .light: shape.fill(Color(white: 0.975)).frame(width: 96, height: 36).shadow(color: .black.opacity(0.2), radius: 4, y: 2)
+        case .glassDark: shape.fill(.ultraThinMaterial).overlay(shape.fill(.black.opacity(0.3))).overlay(shape.stroke(.white.opacity(0.3), lineWidth: 0.75))
+            .frame(width: 96, height: 36).shadow(radius: 4, y: 2).environment(\.colorScheme, .dark)
+        case .glassLight: shape.fill(.ultraThinMaterial).overlay(shape.fill(.white.opacity(0.3))).overlay(shape.stroke(.white.opacity(0.8), lineWidth: 0.75))
+            .frame(width: 96, height: 36).shadow(color: .black.opacity(0.2), radius: 4, y: 2).environment(\.colorScheme, .light)
         }
     }
 }

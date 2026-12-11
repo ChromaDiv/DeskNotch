@@ -60,6 +60,7 @@ struct Toast: Equatable { var text: String; var icon: String }
     let water = WaterService()
 
     static let barHeight: CGFloat = 34
+    static let floatInset: CGFloat = 8
     static let maxWidth: CGFloat = 660
     var openWidth: CGFloat { Self.maxWidth }
     /// The camera housing, or on screens without one the pill, at the width chosen in Settings.
@@ -96,7 +97,9 @@ struct Toast: Equatable { var text: String; var icon: String }
         }
     }
 
-    var openSize: CGSize { CGSize(width: openWidth, height: max(notch.height, Self.barHeight) + bodyHeight) }
+    var openSize: CGSize {
+        CGSize(width: openWidth, height: max(notch.height, Self.barHeight) + bodyHeight + (Prefs.shared.style.floats ? Self.floatInset : 0))
+    }
 
     var size: CGSize { expanded ? openSize : closedSize }
 

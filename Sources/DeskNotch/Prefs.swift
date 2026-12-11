@@ -2,16 +2,25 @@ import SwiftUI
 import Security
 
 enum NotchStyle: String, CaseIterable, Identifiable {
-    case classic, glass, floating
+    case classic, glass, floating, light, glassDark, glassLight
     var id: String { rawValue }
-    var title: String { ["classic": "Classic", "glass": "Glass", "floating": "Floating"][rawValue]! }
+    var title: String {
+        ["classic": "Classic", "glass": "Glass", "floating": "Floating", "light": "Light",
+         "glassDark": "Glass Dark", "glassLight": "Glass Light"][rawValue]!
+    }
     var detail: String {
         switch self {
         case .classic: "Black, grows out of the notch as if it were part of it."
         case .glass: "Frosted glass that lets your wallpaper through."
-        case .floating: "A pill that floats just under the top of the screen."
+        case .floating: "A dark pill that floats just under the top of the screen."
+        case .light: "A white pill, like the Mac's light menus and popovers."
+        case .glassDark: "A floating pill of dark Liquid Glass."
+        case .glassLight: "A floating pill of clear, light Liquid Glass."
         }
     }
+    /// Floats under the top of the screen as a rounded pill instead of growing out of the notch.
+    var floats: Bool { self == .floating || self == .light || self == .glassDark || self == .glassLight }
+    var isLight: Bool { self == .light || self == .glassLight }
 }
 
 enum Accent: String, CaseIterable, Identifiable {

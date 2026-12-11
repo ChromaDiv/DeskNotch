@@ -31,7 +31,12 @@ struct NotchOutline: Shape {
 }
 
 extension NotchModel {
-    func accent(_ p: Prefs) -> Color { p.accent == .artwork && music.artwork != nil ? music.tint : p.accent.fixed }
+    /// On the light looks the accent is deepened so it reads against white and pale glass.
+    func accent(_ p: Prefs) -> Color {
+        let c = p.accent == .artwork && music.artwork != nil ? music.tint : p.accent.fixed
+        guard p.style.isLight else { return c }
+        return Color(nsColor: NSColor(c).blended(withFraction: 0.32, of: .black) ?? NSColor(c))
+    }
 }
 
 struct NotchRoot: View {
@@ -40,7 +45,7 @@ struct NotchRoot: View {
     var close: () -> Void
     @Namespace private var ns
 
-    private var floating: Bool { prefs.style == .floating }
+    private var floating: Bool { prefs.style.floats }
     private var flare: CGFloat { floating ? 0 : (m.expanded ? 14 : 6) }
     private var radius: CGFloat {
         if floating { return m.expanded ? 28 : m.size.height / 2 }
@@ -75,7 +80,7 @@ struct NotchRoot: View {
         .padding(.top, floating ? 6 : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .padding(.horizontal, NotchController.margin)
-        .environment(\.colorScheme, .dark)
+        .environment(\.colorScheme, prefs.style.isLight ? .light : .dark)
         .onDrop(of: [.fileURL], isTargeted: $m.dropTargeted) { providers in
             for p in providers {
                 _ = p.loadObject(ofClass: URL.self) { url, _ in
@@ -119,6 +124,24 @@ struct NotchRoot: View {
             outline.fill(Color(white: 0.035))
                 .overlay(outline.stroke(.white.opacity(0.09), lineWidth: 1))
                 .shadow(color: .black.opacity(m.expanded ? 0.5 : 0.3), radius: m.expanded ? 24 : 8, y: m.expanded ? 12 : 3)
+        case .light:
+            outline.fill(Color(white: 0.975))
+                .overlay(outline.stroke(.black.opacity(0.08), lineWidth: 0.5))
+                .shadow(color: .black.opacity(m.expanded ? 0.22 : 0.14), radius: m.expanded ? 26 : 8, y: m.expanded ? 12 : 3)
+        case .glassDark, .glassLight:
+            let light = prefs.style == .glassLight
+            Group {
+                if #available(macOS 26.0, *) {
+                    Color.clear.glassEffect(.regular.tint(light ? .white.opacity(0.28) : .black.opacity(0.3)), in: outline)
+                } else {
+                    outline.fill(light ? .regularMaterial : .ultraThinMaterial)
+                        .overlay(outline.fill(light ? Color.white.opacity(0.3) : Color.black.opacity(0.3)))
+                }
+            }
+            // A hairline catch-light on the rim, as on the Mac's own glass.
+            .overlay(outline.stroke(LinearGradient(colors: [.white.opacity(light ? 0.7 : 0.28), .white.opacity(light ? 0.25 : 0.06)],
+                                                   startPoint: .top, endPoint: .bottom), lineWidth: 0.75))
+            .shadow(color: .black.opacity(m.expanded ? (light ? 0.18 : 0.35) : 0.15), radius: m.expanded ? 26 : 8, y: m.expanded ? 12 : 3)
         }
     }
 }
@@ -163,7 +186,7 @@ struct ClosedNotch: View {
 
     @ViewBuilder private var right: some View {
         if let t = m.toast {
-            Text(t.text).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8).transition(pop)
+            Text(t.text).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.8).transition(pop)
         } else if m.activity == .music {
             Bars(playing: m.music.playing, color: m.accent(prefs)).frame(width: 18, height: 14).transition(pop)
         } else if m.activity == .timer {
@@ -192,7 +215,7 @@ struct WidgetView: View {
             case .weather:
                 if let t = m.weather.temp {
                     HStack(spacing: 4) {
-                        Image(systemName: m.weather.symbol).symbolRenderingMode(.multicolor)
+                        Image(systemName: m.weather.symbol).symbolRenderingMode(prefs.style.isLight ? .hierarchical : .multicolor)
                         Text("\(Int(t.rounded()))°")
                     }
                 }
@@ -223,7 +246,7 @@ struct WidgetView: View {
                     if let b = Battery.read() {
                         HStack(spacing: 4) {
                             Image(systemName: b.charging ? "battery.100percent.bolt" : (b.percent > 60 ? "battery.75percent" : b.percent > 25 ? "battery.50percent" : "battery.25percent"))
-                                .foregroundStyle(b.percent <= 20 && !b.charging ? .red : .white.opacity(0.85))
+                                .foregroundStyle(b.percent <= 20 && !b.charging ? .red : .primary.opacity(0.85))
                             Text("\(b.percent)%")
                         }
                     }
@@ -236,7 +259,7 @@ struct WidgetView: View {
             }
         }
         .font(.system(size: 11.5, weight: .semibold).monospacedDigit())
-        .foregroundStyle(.white.opacity(0.9))
+        .foregroundStyle(.primary.opacity(0.9))
         .lineLimit(1)
     }
 }
@@ -301,7 +324,9 @@ struct OpenNotch: View {
                 status.frame(maxWidth: .infinity, alignment: .trailing)
             }
             .frame(height: max(m.notch.height, NotchModel.barHeight))
-            .padding(.horizontal, 14)
+            // A floating pill's round corners would clip the first and last icons: sit them lower and further in.
+            .padding(.top, prefs.style.floats ? NotchModel.floatInset : 0)
+            .padding(.horizontal, prefs.style.floats ? 20 : 14)
 
             ZStack {
                 switch m.tab {
@@ -330,7 +355,7 @@ struct OpenNotch: View {
                 Button { m.go(t) } label: {
                     Image(systemName: t.icon)
                         .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(m.tab == t ? m.accent(prefs) : .white.opacity(0.55))
+                        .foregroundStyle(m.tab == t ? m.accent(prefs) : .primary.opacity(0.55))
                         .frame(width: 28, height: 24)
                         .background {
                             if m.tab == t {
@@ -349,17 +374,17 @@ struct OpenNotch: View {
         HStack(spacing: 12) {
             if let temp = m.weather.temp {
                 HStack(spacing: 4) {
-                    Image(systemName: m.weather.symbol).symbolRenderingMode(.multicolor).font(.system(size: 12))
+                    Image(systemName: m.weather.symbol).symbolRenderingMode(prefs.style.isLight ? .hierarchical : .multicolor).font(.system(size: 12))
                     Text("\(Int(temp.rounded()))°").font(.system(size: 12, weight: .semibold).monospacedDigit())
                 }
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(.primary.opacity(0.85))
             }
             TimelineView(.everyMinute) { ctx in
                 Text(ctx.date, format: .dateTime.weekday(.abbreviated).hour().minute())
-                    .font(.system(size: 12, weight: .semibold).monospacedDigit()).foregroundStyle(.white.opacity(0.85))
+                    .font(.system(size: 12, weight: .semibold).monospacedDigit()).foregroundStyle(.primary.opacity(0.85))
             }
             Button { AppDelegate.shared.showSettings() } label: {
-                Image(systemName: "gearshape.fill").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.55))
+                Image(systemName: "gearshape.fill").font(.system(size: 12, weight: .semibold)).foregroundStyle(.primary.opacity(0.55))
                     .frame(width: 24, height: 24).contentShape(Rectangle())
             }
             .buttonStyle(Pressable())
