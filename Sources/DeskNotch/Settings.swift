@@ -28,13 +28,14 @@ struct SettingsPane: Identifiable, Hashable {
 struct IconTile: View {
     var icon: String
     var color: Color
-    var size: CGFloat = 22
+    var size: CGFloat = 20
     var body: some View {
+        // Proportions as in System Settings: the symbol fills most of the tile.
         Image(systemName: icon)
-            .font(.system(size: size * 0.55, weight: .semibold))
+            .font(.system(size: size * 0.6, weight: .medium))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
-            .background(RoundedRectangle(cornerRadius: size * 0.27, style: .continuous).fill(color.gradient))
+            .background(RoundedRectangle(cornerRadius: size * 0.23, style: .continuous).fill(color.gradient))
     }
 }
 
@@ -45,8 +46,11 @@ struct SettingsView: View {
     var body: some View {
         NavigationSplitView {
             List(SettingsPane.all, selection: Binding(get: { tab.selection }, set: { if let v = $0 { tab.selection = v } })) { p in
-                Label { Text(p.title) } icon: { IconTile(icon: p.icon, color: p.color) }
-                    .padding(.vertical, 2)
+                HStack(spacing: 8) {
+                    IconTile(icon: p.icon, color: p.color)
+                    Text(p.title).font(.system(size: 13))
+                }
+                .padding(.vertical, 4)
                     .tag(p.id)
             }
             .navigationSplitViewColumnWidth(min: 190, ideal: 200, max: 220)
