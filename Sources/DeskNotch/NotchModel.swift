@@ -34,11 +34,11 @@ enum Tab: String, CaseIterable, Identifiable {
     }
 }
 
-/// The app's motion, in one place. Opening overshoots a touch and settles, like something with a little weight;
-/// closing is quicker and doesn't bounce (things should leave faster than they arrive); pages glide.
+/// The app's motion, in one place. Opening gathers itself and arrives quickly (ease in); closing leaves at
+/// once and lands softly (ease out); pages glide.
 enum Motion {
-    static let open = Animation.spring(response: 0.44, dampingFraction: 0.7)
-    static let close = Animation.spring(response: 0.24, dampingFraction: 0.9)
+    static let open = Animation.timingCurve(0.55, 0.05, 0.7, 0.6, duration: 0.34)
+    static let close = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.36)
     static let page = Animation.spring(response: 0.42, dampingFraction: 0.84)
     static let settle = Animation.spring(response: 0.32, dampingFraction: 0.62)
 }
