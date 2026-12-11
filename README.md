@@ -16,7 +16,13 @@ Free and open source, from [MyMacLab](https://mymaclab.com). No account, no ads,
   and sums (`1,250*1.17`) and currency (`100 usd to pkr`) answered as you type.
 - **Home**: your next events from the Mac's Calendar (iCloud, Google and Exchange accounts added there) and the weather (Open-Meteo).
 - **Focus**: a timer that counts down in the closed notch, and a to-do list.
-- **Looks**: Classic (part of the notch), Glass (Liquid Glass) or Floating, and six accents including one taken from the artwork.
+- **Today**: prayer times for your city (AlAdhan; choice of calculation and Asr method) with the next one
+  counting down and an alert in the notch, and a water tracker with optional reminders.
+- **Text from screen** (⌃⌥O): drag over anything on screen and its text is copied, recognised on the Mac.
+- **Closed-notch widgets**: weather, next prayer, time, battery or water beside the camera when nothing's playing.
+- **Pages**: swipe sideways with two fingers to move between pages; a mouse wheel over the top bar works too.
+- **Looks**: Classic (part of the notch), Glass (Liquid Glass) or Floating; three widths (Compact, Medium, Large);
+  six accents including one taken from the artwork.
 
 Works on Macs without a notch too: it draws its own at the top of the screen.
 
@@ -33,8 +39,8 @@ open build/DeskNotch.app
 
 ## Privacy
 
-Everything stays on your Mac. The only network requests: LRCLIB for lyrics, Open-Meteo for weather,
+Everything stays on your Mac. The only network requests: LRCLIB for lyrics, Open-Meteo for weather, AlAdhan for prayer times,
 ExchangeRate-API for currency, and, only when you ask something, the AI provider you chose, with your key.
 
-Lyrics from [LRCLIB](https://lrclib.net) · Weather by [Open-Meteo](https://open-meteo.com) (CC BY 4.0) ·
+Lyrics from [LRCLIB](https://lrclib.net) · Weather by [Open-Meteo](https://open-meteo.com) (CC BY 4.0) · Prayer times from [AlAdhan](https://aladhan.com) ·
 Rates by [ExchangeRate-API](https://www.exchangerate-api.com)

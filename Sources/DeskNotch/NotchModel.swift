@@ -1,12 +1,13 @@
 import SwiftUI
 
 enum Tab: String, CaseIterable, Identifiable {
-    case home, shelf, clipboard, ask, focus
+    case home, today, shelf, clipboard, ask, focus
     var id: String { rawValue }
-    var title: String { ["home": "Home", "shelf": "Shelf", "clipboard": "Clipboard", "ask": "Ask", "focus": "Focus"][rawValue]! }
+    var title: String { ["home": "Home", "today": "Today", "shelf": "Shelf", "clipboard": "Clipboard", "ask": "Ask", "focus": "Focus"][rawValue]! }
     var icon: String {
         switch self {
         case .home: "house.fill"
+        case .today: "sun.horizon.fill"
         case .shelf: "tray.full.fill"
         case .clipboard: "doc.on.clipboard.fill"
         case .ask: "sparkles"
@@ -17,6 +18,7 @@ enum Tab: String, CaseIterable, Identifiable {
     var bodyHeight: CGFloat {
         switch self {
         case .home: 176
+        case .today: 176
         case .shelf: 150
         case .clipboard: 236
         case .ask: 250
@@ -28,17 +30,23 @@ enum Tab: String, CaseIterable, Identifiable {
 /// What the closed notch shows on either side of the camera.
 enum Activity: Equatable { case none, music, timer }
 
+struct Toast: Equatable { var text: String; var icon: String }
+
 @Observable final class NotchModel {
     var expanded = false
     var tab: Tab = .home
+    /// +1 when moving to a later page, -1 to an earlier one: pages slide in from that side.
+    var direction: CGFloat = 1
+    /// Rubber-band nudge when swiping past the first or last page.
+    var bounce: CGFloat = 0
     /// The camera housing, or the tab drawn in its place on screens without one.
     var notch = CGSize(width: 190, height: 32)
     var hasNotch = false
     var dropTargeted = false
     /// Bumped to put the cursor in the Ask field.
     var focusAsk = 0
-    /// Brief message in the closed notch's right ear ("Copied", "Added to Shelf").
-    var toast: String?
+    /// Brief message beside the closed notch ("Copied", "Asr", "Drink water").
+    var toast: Toast?
 
     let music = MusicService()
     let lyrics = LyricsService()
@@ -48,10 +56,12 @@ enum Activity: Equatable { case none, music, timer }
     let calendar = CalendarService()
     let weather = WeatherService()
     let focus = FocusService()
+    let prayer = PrayerService()
+    let water = WaterService()
 
-    static let earWidth: CGFloat = 38
-    static let openWidth: CGFloat = 660
     static let barHeight: CGFloat = 34
+    static let maxWidth: CGFloat = NotchWidth.large.points
+    var openWidth: CGFloat { Prefs.shared.width.points }
 
     var activity: Activity {
         if focus.running { return .timer }
@@ -59,19 +69,46 @@ enum Activity: Equatable { case none, music, timer }
         return .none
     }
 
-    var closedSize: CGSize {
-        let extra: CGFloat = (activity == .none && toast == nil) ? 0 : Self.earWidth * 2 + 12
-        return CGSize(width: notch.width + extra, height: notch.height)
+    var widgetsShown: Bool { Prefs.shared.leftWidget != .none || Prefs.shared.rightWidget != .none }
+
+    /// Width of each side of the closed notch, beside the camera.
+    var earWidth: CGFloat {
+        if toast != nil { return 96 }
+        switch activity {
+        case .music, .timer: return 50
+        case .none: return widgetsShown ? 76 : 0
+        }
     }
 
-    var openSize: CGSize { CGSize(width: Self.openWidth, height: max(notch.height, Self.barHeight) + tab.bodyHeight) }
+    var closedSize: CGSize { CGSize(width: notch.width + earWidth * 2, height: notch.height) }
+
+    var openSize: CGSize { CGSize(width: openWidth, height: max(notch.height, Self.barHeight) + tab.bodyHeight) }
 
     var size: CGSize { expanded ? openSize : closedSize }
 
-    func flash(_ text: String) {
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { toast = text }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) { if self?.toast == text { self?.toast = nil } }
+    func flash(_ text: String, icon: String = "checkmark.circle.fill", for seconds: Double = 1.6) {
+        let t = Toast(text: text, icon: icon)
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { toast = t }
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) { if self?.toast == t { self?.toast = nil } }
         }
+    }
+
+    /// Moves to the page `step` away (swipes, the wheel); past either end it just bounces.
+    func page(_ step: Int) {
+        let all = Tab.allCases
+        let i = all.firstIndex(of: tab)! + step
+        guard all.indices.contains(i) else {
+            withAnimation(.spring(response: 0.18, dampingFraction: 0.5)) { bounce = CGFloat(-step) * 18 }
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.55).delay(0.12)) { bounce = 0 }
+            return
+        }
+        go(all[i])
+    }
+
+    func go(_ t: Tab) {
+        guard t != tab else { return }
+        direction = Tab.allCases.firstIndex(of: t)! > Tab.allCases.firstIndex(of: tab)! ? 1 : -1
+        withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { tab = t }
     }
 }

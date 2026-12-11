@@ -85,7 +85,8 @@ struct NotchRoot: View {
             }
             return true
         }
-        .animation(.spring(response: 0.42, dampingFraction: 0.8), value: m.tab)
+        .animation(.spring(response: 0.42, dampingFraction: 0.86), value: m.tab)
+        .animation(.spring(response: 0.42, dampingFraction: 0.8), value: prefs.width)
         .animation(.spring(response: 0.38, dampingFraction: 0.78), value: m.closedSize)
         .animation(.snappy, value: m.dropTargeted)
         .onChange(of: m.music.track) { _, t in m.lyrics.load(t) }
@@ -123,8 +124,9 @@ struct NotchRoot: View {
 
 // MARK: closed
 
-/// The closed notch: invisible on a notched screen until something is going on, then a little ear on each
-/// side of the camera, artwork and a level meter while music plays, a countdown while a timer runs.
+/// The closed notch: invisible on a notched screen until something is going on. Then an ear on each side of the
+/// camera: artwork and a level meter while music plays, a countdown while a timer runs, a short message, or
+/// the widgets you picked (weather, next prayer, time, battery, water).
 struct ClosedNotch: View {
     @Environment(NotchModel.self) private var m
     @Environment(Prefs.self) private var prefs
@@ -132,46 +134,99 @@ struct ClosedNotch: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            left.frame(width: NotchModel.earWidth + 6, alignment: .leading)
+            left.frame(width: m.earWidth, alignment: .leading)
             Spacer(minLength: 0)
-            right.frame(width: NotchModel.earWidth + 6, alignment: .trailing)
+            right.frame(width: m.earWidth, alignment: .trailing)
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, m.earWidth > 0 ? 12 : 0)
         .frame(maxHeight: .infinity)
         .animation(.spring(response: 0.38, dampingFraction: 0.75), value: m.activity)
         .animation(.spring(response: 0.38, dampingFraction: 0.75), value: m.toast)
     }
 
+    private var pop: AnyTransition { .scale(scale: 0.4).combined(with: .opacity) }
+
     @ViewBuilder private var left: some View {
-        if m.toast != nil {
-            Image(systemName: "checkmark.circle.fill").font(.system(size: 15, weight: .semibold)).foregroundStyle(m.accent(prefs))
-                .transition(.scale(scale: 0.4).combined(with: .opacity))
+        if let t = m.toast {
+            Image(systemName: t.icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(m.accent(prefs))
+                .symbolEffect(.bounce, value: t.text).transition(pop)
         } else if m.activity == .music {
-            Artwork(image: m.music.artwork, size: 22, corner: 6)
-                .matchedGeometryEffect(id: "art", in: ns)
-                .transition(.scale(scale: 0.4).combined(with: .opacity))
+            Artwork(image: m.music.artwork, size: 22, corner: 6).matchedGeometryEffect(id: "art", in: ns).transition(pop)
         } else if m.activity == .timer {
             Image(systemName: m.focus.phase == .focus ? "timer" : "cup.and.saucer.fill")
-                .font(.system(size: 14, weight: .semibold)).foregroundStyle(m.accent(prefs))
-                .transition(.scale(scale: 0.4).combined(with: .opacity))
+                .font(.system(size: 14, weight: .semibold)).foregroundStyle(m.accent(prefs)).transition(pop)
+        } else {
+            WidgetView(widget: prefs.leftWidget).transition(pop)
         }
     }
 
     @ViewBuilder private var right: some View {
-        if let toast = m.toast {
-            Text(toast).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white).lineLimit(1).fixedSize()
-                .transition(.scale(scale: 0.6).combined(with: .opacity))
+        if let t = m.toast {
+            Text(t.text).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8).transition(pop)
         } else if m.activity == .music {
-            Bars(playing: m.music.playing, color: m.accent(prefs)).frame(width: 18, height: 14)
-                .transition(.scale(scale: 0.4).combined(with: .opacity))
+            Bars(playing: m.music.playing, color: m.accent(prefs)).frame(width: 18, height: 14).transition(pop)
         } else if m.activity == .timer {
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 Text(clock(m.focus.remaining(at: ctx.date))).font(.system(size: 12, weight: .semibold).monospacedDigit())
                     .foregroundStyle(m.accent(prefs)).contentTransition(.numericText(countsDown: true))
                     .animation(.snappy, value: Int(m.focus.remaining(at: ctx.date)))
             }
-            .transition(.scale(scale: 0.4).combined(with: .opacity))
+            .transition(pop)
+        } else {
+            WidgetView(widget: prefs.rightWidget).transition(pop)
         }
+    }
+}
+
+/// One small reading for the closed notch.
+struct WidgetView: View {
+    @Environment(NotchModel.self) private var m
+    @Environment(Prefs.self) private var prefs
+    var widget: Widget
+
+    var body: some View {
+        Group {
+            switch widget {
+            case .none: EmptyView()
+            case .weather:
+                if let t = m.weather.temp {
+                    HStack(spacing: 4) {
+                        Image(systemName: m.weather.symbol).symbolRenderingMode(.multicolor)
+                        Text("\(Int(t.rounded()))°")
+                    }
+                }
+            case .prayer:
+                TimelineView(.everyMinute) { ctx in
+                    if let n = m.prayer.next(after: ctx.date) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "moon.stars.fill").foregroundStyle(m.accent(prefs))
+                            Text(n.date, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
+                        }
+                        .help("\(n.name) at \(n.date.formatted(date: .omitted, time: .shortened))")
+                    }
+                }
+            case .time:
+                TimelineView(.everyMinute) { ctx in Text(ctx.date, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute()) }
+            case .battery:
+                TimelineView(.periodic(from: .now, by: 60)) { _ in
+                    if let b = Battery.read() {
+                        HStack(spacing: 4) {
+                            Image(systemName: b.charging ? "battery.100percent.bolt" : (b.percent > 60 ? "battery.75percent" : b.percent > 25 ? "battery.50percent" : "battery.25percent"))
+                                .foregroundStyle(b.percent <= 20 && !b.charging ? .red : .white.opacity(0.85))
+                            Text("\(b.percent)%")
+                        }
+                    }
+                }
+            case .water:
+                HStack(spacing: 4) {
+                    Image(systemName: "drop.fill").foregroundStyle(Color(red: 0.35, green: 0.72, blue: 1))
+                    Text("\(m.water.count)/\(prefs.waterGoal)")
+                }
+            }
+        }
+        .font(.system(size: 11.5, weight: .semibold).monospacedDigit())
+        .foregroundStyle(.white.opacity(0.9))
+        .lineLimit(1)
     }
 }
 
@@ -235,11 +290,12 @@ struct OpenNotch: View {
                 status.frame(maxWidth: .infinity, alignment: .trailing)
             }
             .frame(height: max(m.notch.height, NotchModel.barHeight))
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 16)
 
             ZStack {
                 switch m.tab {
                 case .home: HomeView(ns: ns)
+                case .today: TodayView()
                 case .shelf: ShelfView()
                 case .clipboard: ClipboardView()
                 case .ask: AskView(close: close)
@@ -247,7 +303,9 @@ struct OpenNotch: View {
                 }
             }
             .id(m.tab)
-            .transition(.blurReplace.combined(with: .opacity))
+            .transition(.asymmetric(insertion: .offset(x: 46 * m.direction).combined(with: .opacity),
+                                    removal: .offset(x: -46 * m.direction).combined(with: .opacity)))
+            .offset(x: m.bounce)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .padding(.horizontal, 20)
             .padding(.top, 6)
@@ -256,13 +314,13 @@ struct OpenNotch: View {
     }
 
     private var tabs: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: prefs.width == .compact ? 1 : 2) {
             ForEach(Tab.allCases) { t in
-                Button { withAnimation(.spring(response: 0.36, dampingFraction: 0.8)) { m.tab = t } } label: {
+                Button { m.go(t) } label: {
                     Image(systemName: t.icon)
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(m.tab == t ? m.accent(prefs) : .white.opacity(0.55))
-                        .frame(width: 32, height: 24)
+                        .frame(width: prefs.width == .compact ? 24 : 28, height: 24)
                         .background {
                             if m.tab == t {
                                 Capsule().fill(m.accent(prefs).opacity(0.18)).matchedGeometryEffect(id: "tab", in: tabNS)
@@ -277,8 +335,8 @@ struct OpenNotch: View {
     }
 
     private var status: some View {
-        HStack(spacing: 12) {
-            if let temp = m.weather.temp {
+        HStack(spacing: prefs.width == .compact ? 8 : 12) {
+            if let temp = m.weather.temp, prefs.width != .compact {
                 HStack(spacing: 4) {
                     Image(systemName: m.weather.symbol).symbolRenderingMode(.multicolor).font(.system(size: 12))
                     Text("\(Int(temp.rounded()))°").font(.system(size: 12, weight: .semibold).monospacedDigit())
@@ -286,7 +344,7 @@ struct OpenNotch: View {
                 .foregroundStyle(.white.opacity(0.85))
             }
             TimelineView(.everyMinute) { ctx in
-                Text(ctx.date, format: .dateTime.weekday(.abbreviated).hour().minute())
+                Text(ctx.date, format: prefs.width == .compact ? .dateTime.hour().minute() : .dateTime.weekday(.abbreviated).hour().minute())
                     .font(.system(size: 12, weight: .semibold).monospacedDigit()).foregroundStyle(.white.opacity(0.85))
             }
             Button { AppDelegate.shared.showSettings() } label: {

@@ -29,11 +29,12 @@ struct ShelfView: View {
                     Button { m.shelf.airDrop(m.shelf.items) } label: { Label("AirDrop all", systemImage: "airplayaudio") }.buttonStyle(Chip())
                     Button("Clear") { m.shelf.clear() }.buttonStyle(Chip())
                 }
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 8)], spacing: 8) {
                         ForEach(m.shelf.items, id: \.self) { ShelfTile(url: $0) }
                     }
                 }
+                .scrollIndicators(.never)
             }
         }
     }
@@ -94,6 +95,8 @@ struct ClipboardView: View {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.white.opacity(0.45))
                 TextField("Search what you copied", text: $query).textFieldStyle(.plain).font(.system(size: 13))
+                Button { AppDelegate.shared.controller.grabText() } label: { Label("Text from screen", systemImage: "text.viewfinder") }
+                    .buttonStyle(Chip()).help("Drag over any part of the screen to copy its text (⌃⌥O)")
                 if !m.clipboard.clips.isEmpty { Button("Clear") { m.clipboard.clear() }.buttonStyle(Chip()) }
             }
             .padding(.horizontal, 12).padding(.vertical, 7)
@@ -292,7 +295,7 @@ struct FocusView: View {
                     }
                 }
             }
-            .frame(width: 290, alignment: .leading)
+            .frame(width: min(290, (m.openWidth - 60) / 2 + 20), alignment: .leading)
             Rectangle().fill(.white.opacity(0.08)).frame(width: 1)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {

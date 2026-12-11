@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         menu.addItem(withTitle: "Open the Notch", action: #selector(toggle), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Ask…  ⌃⌥Space", action: #selector(ask), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Copy Text from Screen  ⌃⌥O", action: #selector(grab), keyEquivalent: "").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",").target = self
         menu.addItem(.separator())
@@ -32,13 +33,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func toggle() { controller.toggle() }
     @objc private func ask() { controller.toggleAsk() }
+    @objc private func grab() { controller.grabText() }
     @objc private func openSettings() { showSettings() }
 
     func showSettings(tab: String = "general") {
         controller.close()
         settingsTab.selection = tab
         if settings == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 470), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 580, height: 540), styleMask: [.titled, .closable], backing: .buffered, defer: false)
             w.title = "DeskNotch Settings"
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: SettingsView(tab: settingsTab).environment(Prefs.shared))

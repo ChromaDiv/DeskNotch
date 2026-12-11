@@ -6,7 +6,7 @@ struct HomeView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 18) {
-            NowPlaying(ns: ns).frame(width: 360)
+            NowPlaying(ns: ns).frame(width: min(360, m.openWidth - 252))
             Rectangle().fill(.white.opacity(0.08)).frame(width: 1).padding(.vertical, 4)
             VStack(alignment: .leading, spacing: 12) {
                 WeatherCard()

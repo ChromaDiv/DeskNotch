@@ -29,6 +29,21 @@ enum Accent: String, CaseIterable, Identifiable {
     }
 }
 
+/// How wide the notch opens. Large is the original; the others leave more of the menu bar visible.
+enum NotchWidth: String, CaseIterable, Identifiable {
+    case compact, medium, large
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
+    var points: CGFloat { switch self { case .compact: 540; case .medium: 600; case .large: 660 } }
+}
+
+/// What the closed notch shows on either side of the camera when nothing is playing.
+enum Widget: String, CaseIterable, Identifiable {
+    case none, weather, prayer, time, battery, water
+    var id: String { rawValue }
+    var title: String { ["none": "Nothing", "weather": "Weather", "prayer": "Next prayer", "time": "Time", "battery": "Battery", "water": "Water"][rawValue]! }
+}
+
 enum Provider: String, CaseIterable, Identifiable {
     case claude, gemini
     var id: String { rawValue }
@@ -56,12 +71,24 @@ enum Provider: String, CaseIterable, Identifiable {
     var clipLimit: Int { didSet { d.set(clipLimit, forKey: "clipLimit") } }
     var focusMinutes: Int { didSet { d.set(focusMinutes, forKey: "focusMinutes") } }
     var breakMinutes: Int { didSet { d.set(breakMinutes, forKey: "breakMinutes") } }
+    var width: NotchWidth { didSet { d.set(width.rawValue, forKey: "width") } }
+    var leftWidget: Widget { didSet { d.set(leftWidget.rawValue, forKey: "leftWidget") } }
+    var rightWidget: Widget { didSet { d.set(rightWidget.rawValue, forKey: "rightWidget") } }
+    var prayers: Bool { didSet { d.set(prayers, forKey: "prayers") } }
+    /// Aladhan calculation method (1 = University of Islamic Sciences, Karachi).
+    var prayerMethod: Int { didSet { d.set(prayerMethod, forKey: "prayerMethod") } }
+    var hanafiAsr: Bool { didSet { d.set(hanafiAsr, forKey: "hanafiAsr") } }
+    var prayerAlerts: Bool { didSet { d.set(prayerAlerts, forKey: "prayerAlerts") } }
+    var waterGoal: Int { didSet { d.set(waterGoal, forKey: "waterGoal") } }
+    /// Minutes between water reminders; 0 turns them off.
+    var waterEvery: Int { didSet { d.set(waterEvery, forKey: "waterEvery") } }
 
     private init() {
         d.register(defaults: ["style": "classic", "accent": "sky", "openDelay": 0.04, "haptics": true, "showLyrics": true,
                               "provider": "claude", "claudeModel": "claude-opus-5-5", "geminiModel": "gemini-flash-latest",
                               "translateTo": "English", "city": "", "lat": 0.0, "lon": 0.0, "clipLimit": 100,
-                              "focusMinutes": 25, "breakMinutes": 5])
+                              "focusMinutes": 25, "breakMinutes": 5, "width": "large", "leftWidget": "none", "rightWidget": "none",
+                              "prayers": true, "prayerMethod": 1, "hanafiAsr": true, "prayerAlerts": true, "waterGoal": 8, "waterEvery": 0])
         style = NotchStyle(rawValue: d.string(forKey: "style")!) ?? .classic
         accent = Accent(rawValue: d.string(forKey: "accent")!) ?? .sky
         openDelay = d.double(forKey: "openDelay")
@@ -77,6 +104,15 @@ enum Provider: String, CaseIterable, Identifiable {
         clipLimit = d.integer(forKey: "clipLimit")
         focusMinutes = d.integer(forKey: "focusMinutes")
         breakMinutes = d.integer(forKey: "breakMinutes")
+        width = NotchWidth(rawValue: d.string(forKey: "width")!) ?? .large
+        leftWidget = Widget(rawValue: d.string(forKey: "leftWidget")!) ?? .none
+        rightWidget = Widget(rawValue: d.string(forKey: "rightWidget")!) ?? .none
+        prayers = d.bool(forKey: "prayers")
+        prayerMethod = d.integer(forKey: "prayerMethod")
+        hanafiAsr = d.bool(forKey: "hanafiAsr")
+        prayerAlerts = d.bool(forKey: "prayerAlerts")
+        waterGoal = d.integer(forKey: "waterGoal")
+        waterEvery = d.integer(forKey: "waterEvery")
     }
 }
 

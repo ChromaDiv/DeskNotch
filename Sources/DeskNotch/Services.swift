@@ -1,6 +1,8 @@
 import AppKit
 import SwiftUI
 import EventKit
+import IOKit.ps
+import Vision
 
 /// Your next events from the Mac's own Calendar (iCloud, Google and Exchange accounts added there all show).
 @Observable final class CalendarService {
@@ -185,4 +187,136 @@ struct Todo: Codable, Identifiable, Equatable { var id = UUID(); var text: Strin
         }
     }
     func remove(_ t: Todo) { withAnimation(.snappy) { todos.removeAll { $0.id == t.id } } }
+}
+
+/// Today's and tomorrow's prayer times for your city from Aladhan (free, no key), with an alert at each one.
+@Observable final class PrayerService {
+    struct Time: Identifiable, Equatable { var id: String { name + date.description }; let name: String; let date: Date }
+    static let names = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"]
+    private(set) var times: [Time] = []
+    var onPrayer: ((String) -> Void)?
+    private var alarm: Timer?
+
+    init() {
+        refresh()
+        // Fetch again just after midnight and every few hours (travel, a changed city).
+        Timer.scheduledTimer(withTimeInterval: 3 * 3600, repeats: true) { [weak self] _ in self?.refresh() }
+        NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in self?.refresh() }
+    }
+
+    var today: [Time] { times.filter { Calendar.current.isDateInToday($0.date) } }
+
+    /// The next prayer (Sunrise is shown but isn't a prayer, so it's skipped).
+    func next(after now: Date) -> Time? { times.first { $0.date > now && $0.name != "Sunrise" } }
+
+    func refresh() {
+        let p = Prefs.shared
+        guard p.prayers, !p.city.isEmpty else { times = []; return }
+        let days = [Date(), Calendar.current.date(byAdding: .day, value: 1, to: Date())!]
+        Task { [weak self] in
+            var all: [Time] = []
+            for day in days {
+                let ds = day.formatted(.verbatim("\(day: .twoDigits)-\(month: .twoDigits)-\(year: .defaultDigits)", timeZone: .current, calendar: .current))
+                let url = URL(string: "https://api.aladhan.com/v1/timings/\(ds)?latitude=\(p.lat)&longitude=\(p.lon)&method=\(p.prayerMethod)&school=\(p.hanafiAsr ? 1 : 0)")!
+                guard let (data, _) = try? await URLSession.shared.data(from: url),
+                      let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let t = (j["data"] as? [String: Any])?["timings"] as? [String: String] else { continue }
+                all += Self.parse(t, on: day)
+            }
+            await MainActor.run { self?.set(all) }
+        }
+    }
+
+    /// "05:34" (or "05:34 (PKT)") on the given day.
+    static func parse(_ timings: [String: String], on day: Date) -> [Time] {
+        names.compactMap { n in
+            guard let raw = timings[n]?.prefix(5), raw.count == 5, let h = Int(raw.prefix(2)), let m = Int(raw.suffix(2)) else { return nil }
+            return Time(name: n, date: Calendar.current.date(bySettingHour: h, minute: m, second: 0, of: day)!)
+        }
+    }
+
+    private func set(_ all: [Time]) {
+        withAnimation(.smooth) { times = all.sorted { $0.date < $1.date } }
+        alarm?.invalidate()
+        guard Prefs.shared.prayerAlerts, let n = next(after: Date()) else { return }
+        alarm = Timer(fire: n.date, interval: 0, repeats: false) { [weak self] _ in
+            self?.onPrayer?(n.name)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self?.set(self?.times ?? []) }
+        }
+        RunLoop.main.add(alarm!, forMode: .common)
+    }
+}
+
+/// Glasses of water today, with an optional reminder between 8 am and 10 pm.
+@Observable final class WaterService {
+    private(set) var count = 0
+    private var last = Date()
+    var onRemind: (() -> Void)?
+    private let d = UserDefaults.standard
+
+    init() {
+        if let day = d.object(forKey: "waterDay") as? Date, Calendar.current.isDateInToday(day) { count = d.integer(forKey: "waterCount") }
+        last = d.object(forKey: "waterLast") as? Date ?? Date()
+        Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.tick() }
+    }
+
+    func add(_ n: Int = 1) {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { count = max(0, count + n) }
+        if n > 0 { last = Date() }
+        d.set(count, forKey: "waterCount"); d.set(Date(), forKey: "waterDay"); d.set(last, forKey: "waterLast")
+    }
+
+    private func tick() {
+        if let day = d.object(forKey: "waterDay") as? Date, !Calendar.current.isDateInToday(day), count > 0 {
+            count = 0; d.set(0, forKey: "waterCount"); d.set(Date(), forKey: "waterDay")
+        }
+        let every = Prefs.shared.waterEvery
+        let hour = Calendar.current.component(.hour, from: Date())
+        guard every > 0, (8..<22).contains(hour), count < Prefs.shared.waterGoal,
+              Date().timeIntervalSince(last) >= Double(every) * 60 else { return }
+        last = Date()
+        onRemind?()
+    }
+}
+
+/// The Mac's battery, if it has one.
+enum Battery {
+    static func read() -> (percent: Int, charging: Bool)? {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
+        for ps in list {
+            guard let d = IOPSGetPowerSourceDescription(info, ps)?.takeUnretainedValue() as? [String: Any],
+                  let cap = d[kIOPSCurrentCapacityKey] as? Int, let max = d[kIOPSMaxCapacityKey] as? Int, max > 0 else { continue }
+            return (cap * 100 / max, d[kIOPSIsChargingKey] as? Bool ?? false)
+        }
+        return nil
+    }
+}
+
+/// Drag over any part of the screen and its text is copied: macOS's own screenshot picker, then on-device
+/// text recognition (Vision). Nothing leaves the Mac.
+enum TextGrab {
+    static func run(done: @escaping (String?) -> Void) {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("desknotch-grab-\(UUID().uuidString).png")
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        p.arguments = ["-i", "-x", file.path]
+        p.terminationHandler = { _ in
+            defer { try? FileManager.default.removeItem(at: file) }
+            guard let img = NSImage(contentsOf: file), let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+                DispatchQueue.main.async { done(nil) }; return
+            }
+            let req = VNRecognizeTextRequest()
+            req.recognitionLevel = .accurate
+            req.usesLanguageCorrection = true
+            req.automaticallyDetectsLanguage = true
+            try? VNImageRequestHandler(cgImage: cg).perform([req])
+            let text = (req.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+            DispatchQueue.main.async {
+                if !text.isEmpty { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string) }
+                done(text.isEmpty ? "" : text)
+            }
+        }
+        try? p.run()
+    }
 }

@@ -32,7 +32,10 @@ final class NotchController {
     private var closeWork: DispatchWorkItem?
     private var dragCount = NSPasteboard(name: .drag).changeCount
     private var dragging = false
-    private var hotKey: HotKey?
+    private var hotKeys: [HotKey] = []
+    private var swipe: CGFloat = 0
+    private var swipeUsed = false
+    private var lastWheel = Date.distantPast
     private let prefs = Prefs.shared
 
     static let margin: CGFloat = 24 // room for the shadow around the open notch
@@ -54,11 +57,24 @@ final class NotchController {
             self.close()
         } as Any)
         // ⌃⌥Space: ask, translate or work something out from anywhere.
-        hotKey = HotKey(keyCode: UInt32(kVK_Space), modifiers: UInt32(controlKey | optionKey)) { [weak self] in self?.toggleAsk() }
+        hotKeys.append(HotKey(keyCode: UInt32(kVK_Space), modifiers: UInt32(controlKey | optionKey)) { [weak self] in self?.toggleAsk() })
+        // ⌃⌥O: copy the text in any part of the screen.
+        hotKeys.append(HotKey(keyCode: UInt32(kVK_ANSI_O), modifiers: UInt32(controlKey | optionKey)) { [weak self] in self?.grabText() })
+        monitors.append(NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] e in self?.scroll(e) ?? e } as Any)
         model.focus.onFinish = { [weak self] in self?.peek(.focus) }
+        model.prayer.onPrayer = { [weak self] name in
+            NSSound(named: "Submarine")?.play()
+            self?.model.flash(name, icon: "moon.stars.fill", for: 12)
+        }
+        model.water.onRemind = { [weak self] in self?.model.flash("Drink water", icon: "drop.fill", for: 8) }
         // Scripting: `notifyutil`-style posts open a tab or close, e.g. for Shortcuts or testing.
         DistributedNotificationCenter.default().addObserver(forName: Notification.Name("com.mymaclab.desknotch.open"), object: nil, queue: .main) { [weak self] n in
-            if let t = (n.object as? String).flatMap(Tab.init(rawValue:)) { self?.open(t) } else { self?.close() }
+            switch n.object as? String {
+            case "next": self?.model.page(1)
+            case "previous": self?.model.page(-1)
+            case let name?: if let t = Tab(rawValue: name) { self?.open(t) }
+            default: self?.close()
+            }
         }
     }
 
@@ -74,7 +90,7 @@ final class NotchController {
             let bar = s.frame.maxY - s.visibleFrame.maxY
             model.notch = CGSize(width: 190, height: bar > 10 && bar < 60 ? bar : 30)
         }
-        let w = NotchModel.openWidth + Self.margin * 2 + 40
+        let w = NotchModel.maxWidth + Self.margin * 2 + 40
         let h = model.notch.height + Tab.allCases.map(\.bodyHeight).max()! + Self.margin * 2 + 10
         panel.setFrame(NSRect(x: s.frame.midX - w / 2, y: s.frame.maxY - h, width: w, height: h), display: true)
     }
@@ -146,6 +162,44 @@ final class NotchController {
     }
 
     func toggle() { model.expanded ? close() : open() }
+
+    func grabText() {
+        close()
+        TextGrab.run { [weak self] text in
+            guard let text else { return } // cancelled with Esc
+            if text.isEmpty { self?.model.flash("No text found", icon: "text.viewfinder") }
+            else { self?.model.flash("Text copied", icon: "text.viewfinder") }
+        }
+    }
+
+    /// Two-finger swipes left and right turn pages (one page per swipe); a mouse wheel over the top bar does too.
+    /// Vertical scrolling inside lists is left alone.
+    private func scroll(_ e: NSEvent) -> NSEvent? {
+        guard model.expanded, e.window === panel else { return e }
+        if e.phase == .began { swipe = 0; swipeUsed = false }
+        let dx = e.scrollingDeltaX, dy = e.scrollingDeltaY
+        if e.hasPreciseScrollingDeltas {
+            guard abs(dx) > abs(dy) else { return e }
+            if e.momentumPhase != [] { return nil } // the coast after a swipe: already used
+            swipe += dx
+            if !swipeUsed && abs(swipe) > 36 {
+                swipeUsed = true
+                model.page(swipe < 0 ? 1 : -1)
+                if prefs.haptics { NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now) }
+            }
+            if e.phase == .ended || e.phase == .cancelled { swipe = 0 }
+            return nil
+        }
+        // A mouse wheel: over the top bar, or with Shift (sideways), it turns pages, a notch at a time.
+        let topBar = NSEvent.mouseLocation.y > openRect.maxY - 14 - max(model.notch.height, NotchModel.barHeight)
+        let step = abs(dx) > abs(dy) ? dx : (topBar ? dy : 0)
+        guard step != 0 else { return e }
+        if Date().timeIntervalSince(lastWheel) > 0.22 {
+            lastWheel = Date()
+            model.page(step < 0 ? 1 : -1)
+        }
+        return nil
+    }
 
     /// Opens on a tab for a moment (a timer finishing), then closes unless the pointer is on it.
     private func peek(_ tab: Tab) {

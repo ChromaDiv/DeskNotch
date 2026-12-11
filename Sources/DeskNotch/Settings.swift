@@ -11,10 +11,11 @@ struct SettingsView: View {
         TabView(selection: $tab.selection) {
             GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }.tag("general")
             AISettings().tabItem { Label("Ask", systemImage: "sparkles") }.tag("ai")
-            WeatherSettings().tabItem { Label("Weather", systemImage: "cloud.sun") }.tag("weather")
+            WeatherSettings().tabItem { Label("City", systemImage: "cloud.sun") }.tag("weather")
+            TodaySettings().tabItem { Label("Today", systemImage: "sun.horizon") }.tag("today")
             AboutView().tabItem { Label("About", systemImage: "info.circle") }.tag("about")
         }
-        .frame(width: 560, height: 470)
+        .frame(width: 580, height: 540)
     }
 }
 
@@ -30,6 +31,8 @@ struct GeneralSettings: View {
                     ForEach(NotchStyle.allCases) { s in StyleCard(style: s, selected: prefs.style == s) { withAnimation(.spring(response: 0.35)) { prefs.style = s } } }
                 }
                 .padding(.vertical, 4)
+                Picker("Width when open", selection: $prefs.width) { ForEach(NotchWidth.allCases) { Text($0.title).tag($0) } }
+                    .pickerStyle(.segmented)
                 LabeledContent("Accent") {
                     HStack(spacing: 10) {
                         ForEach(Accent.allCases) { a in
@@ -49,6 +52,12 @@ struct GeneralSettings: View {
                     }
                 }
             }
+            Section {
+                Picker("Left of the camera", selection: $prefs.leftWidget) { ForEach(Widget.allCases) { Text($0.title).tag($0) } }
+                Picker("Right of the camera", selection: $prefs.rightWidget) { ForEach(Widget.allCases) { Text($0.title).tag($0) } }
+            } header: { Text("Closed notch") } footer: {
+                Text("Shown while nothing is playing and no timer is running.").foregroundStyle(.secondary)
+            }
             Section("Behaviour") {
                 LabeledContent("Open after") {
                     HStack {
@@ -64,6 +73,8 @@ struct GeneralSettings: View {
                         catch { login = SMAppService.mainApp.status == .enabled }
                     }
                 LabeledContent("Ask from anywhere", value: "⌃⌥Space")
+                LabeledContent("Copy text from the screen", value: "⌃⌥O")
+                LabeledContent("Turn pages", value: "Swipe sideways with two fingers")
             }
             Section("Clipboard") {
                 Picker("Keep", selection: $prefs.clipLimit) {
@@ -189,6 +200,7 @@ struct WeatherSettings: View {
                         prefs.city = p.name; prefs.lat = p.lat; prefs.lon = p.lon
                         results = []; query = ""
                         AppDelegate.shared.controller.model.weather.refresh()
+                        AppDelegate.shared.controller.model.prayer.refresh()
                     } label: {
                         HStack { Text(p.name).bold(); Text(p.region).foregroundStyle(.secondary); Spacer() }.contentShape(Rectangle())
                     }
@@ -210,6 +222,43 @@ struct WeatherSettings: View {
     }
 }
 
+struct TodaySettings: View {
+    @Environment(Prefs.self) private var prefs
+    private let methods: [(Int, String)] = [(1, "University of Islamic Sciences, Karachi"), (2, "Islamic Society of North America"), (3, "Muslim World League"),
+                                            (4, "Umm al-Qura, Makkah"), (5, "Egyptian General Authority"), (8, "Gulf Region"), (9, "Kuwait"), (10, "Qatar"),
+                                            (11, "Majlis Ugama Islam Singapura"), (12, "Union des Organisations Islamiques de France"), (13, "Diyanet, Turkey"),
+                                            (15, "Moonsighting Committee Worldwide")]
+
+    var body: some View {
+        @Bindable var prefs = prefs
+        Form {
+            Section {
+                Toggle("Show prayer times", isOn: $prefs.prayers)
+                Picker("Calculation", selection: $prefs.prayerMethod) { ForEach(methods, id: \.0) { Text($0.1).tag($0.0) } }
+                Picker("Asr", selection: $prefs.hanafiAsr) { Text("Hanafi (later)").tag(true); Text("Shafi'i, Maliki, Hanbali").tag(false) }
+                Toggle("Alert in the notch at each prayer", isOn: $prefs.prayerAlerts)
+            } header: { Text("Prayer times") } footer: {
+                Text(prefs.city.isEmpty ? "Set your city on the City tab first." : "For \(prefs.city), from AlAdhan.com.").foregroundStyle(.secondary)
+            }
+            .onChange(of: prefs.prayers) { refresh() }
+            .onChange(of: prefs.prayerMethod) { refresh() }
+            .onChange(of: prefs.hanafiAsr) { refresh() }
+            .onChange(of: prefs.prayerAlerts) { refresh() }
+            Section("Water") {
+                Stepper("Goal: \(prefs.waterGoal) glasses a day", value: $prefs.waterGoal, in: 1...20)
+                Picker("Remind me", selection: $prefs.waterEvery) {
+                    Text("Never").tag(0)
+                    ForEach([30, 45, 60, 90, 120], id: \.self) { Text("Every \($0) minutes").tag($0) }
+                }
+                Text("Reminders come between 8 am and 10 pm, and stop once you reach your goal.").font(.callout).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func refresh() { AppDelegate.shared.controller.model.prayer.refresh() }
+}
+
 struct AboutView: View {
     var body: some View {
         VStack(spacing: 10) {
@@ -222,7 +271,7 @@ struct AboutView: View {
                 Link("Source on GitHub", destination: URL(string: "https://github.com/ChromaDiv/DeskNotch")!)
             }
             Spacer().frame(height: 8)
-            Text("Lyrics from LRCLIB · Weather by Open-Meteo · Rates by ExchangeRate-API").font(.caption).foregroundStyle(.secondary)
+            Text("Lyrics from LRCLIB · Weather by Open-Meteo · Prayer times from AlAdhan · Rates by ExchangeRate-API").font(.caption).foregroundStyle(.secondary)
         }
         .padding(30)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
