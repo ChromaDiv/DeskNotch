@@ -38,12 +38,13 @@ enum Accent: String, CaseIterable, Identifiable {
     }
 }
 
-/// How wide the closed pill is on screens without a camera notch. Large is the original.
+/// How wide the closed pill is on screens without a camera notch: the iPhone 18 Pro Max's Dynamic Island
+/// (13.5 mm, about 82 pt), the iPhone 17 Pro Max's (20.8 mm, about 126 pt), or wider.
 enum NotchWidth: String, CaseIterable, Identifiable {
     case compact, medium, large
     var id: String { rawValue }
     var title: String { rawValue.capitalized }
-    var points: CGFloat { switch self { case .compact: 40; case .medium: 70; case .large: 100 } }
+    var points: CGFloat { switch self { case .compact: 82; case .medium: 126; case .large: 160 } }
 }
 
 /// What the closed notch shows on either side of the camera when nothing is playing.

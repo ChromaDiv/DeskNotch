@@ -31,9 +31,11 @@ struct GeneralSettings: View {
                     ForEach(NotchStyle.allCases) { s in StyleCard(style: s, selected: prefs.style == s) { withAnimation(.spring(response: 0.35)) { prefs.style = s } } }
                 }
                 .padding(.vertical, 4)
-                Picker("Pill width", selection: $prefs.width) { ForEach(NotchWidth.allCases) { Text($0.title).tag($0) } }
+                Picker("Pill width", selection: $prefs.width) {
+                    Text("Small").tag(NotchWidth.compact); Text("Medium").tag(NotchWidth.medium); Text("Large").tag(NotchWidth.large)
+                }
                     .pickerStyle(.segmented)
-                    .help("How wide the closed notch is on a screen without a camera notch. On a MacBook's notch it matches the notch.")
+                    .help("Small is the size of iPhone 18 Pro Max's Dynamic Island, Medium the iPhone 17 Pro Max's, Large wider. On a MacBook's notch it matches the notch.")
                 LabeledContent("Accent") {
                     HStack(spacing: 10) {
                         ForEach(Accent.allCases) { a in
