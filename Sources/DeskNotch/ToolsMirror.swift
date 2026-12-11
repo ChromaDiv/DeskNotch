@@ -8,8 +8,8 @@ struct ToolsView: View {
     @Local private var filter = ""
 
     var body: some View {
-        HStack(alignment: .top, spacing: 20) {
-            VStack(alignment: .leading, spacing: 11) {
+        HStack(alignment: .top, spacing: 32) {
+            VStack(alignment: .leading, spacing: 14) {
                 Meter(icon: "cpu", label: "CPU", value: m.stats.cpu, text: "\(Int((m.stats.cpu * 100).rounded()))%")
                 Meter(icon: "memorychip", label: "Memory", value: m.stats.memory, text: String(format: "%.1f GB", m.stats.memoryUsedGB))
                 HStack(spacing: 14) {
@@ -22,7 +22,6 @@ struct ToolsView: View {
             }
             .frame(width: 240, alignment: .leading)
             .animation(.snappy, value: m.stats.cpu)
-            Rectangle().fill(.primary.opacity(0.08)).frame(width: 1)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 7) {
                     Image(systemName: "square.2.layers.3d.fill").foregroundStyle(m.accent(prefs))

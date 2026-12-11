@@ -95,15 +95,18 @@ struct ClipboardView: View {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.primary.opacity(0.6))
                 TextField("Search what you copied", text: $query).textFieldStyle(.plain).font(.system(size: 13))
-                Button { AppDelegate.shared.controller.grabText() } label: { Label("Text from screen", systemImage: "text.viewfinder") }
-                    .buttonStyle(Chip()).help("Drag over any part of the screen to copy its text (⌃⌥O)")
-                if !m.clipboard.clips.isEmpty { Button("Clear") { m.clipboard.clear() }.buttonStyle(Chip()) }
+                Button { AppDelegate.shared.controller.grabText() } label: { Image(systemName: "text.viewfinder") }
+                    .buttonStyle(Pressable()).foregroundStyle(.primary.opacity(0.6)).help("Copy text from the screen (⌃⌥O)")
+                if !m.clipboard.clips.isEmpty {
+                    Button { m.clipboard.clear() } label: { Image(systemName: "trash") }
+                        .buttonStyle(Pressable()).foregroundStyle(.primary.opacity(0.6)).help("Clear all")
+                }
             }
             .padding(.horizontal, 12).padding(.vertical, 7)
             .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
 
             if shown.isEmpty {
-                Text(m.clipboard.clips.isEmpty ? "Things you copy show up here. Passwords from password managers are never kept." : "Nothing matches.")
+                Text(m.clipboard.clips.isEmpty ? "Things you copy show up here." : "Nothing matches.")
                     .font(.system(size: 12)).foregroundStyle(.primary.opacity(0.62)).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
@@ -217,8 +220,7 @@ struct AskView: View {
     private var hints: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Ask \(prefs.provider.title) anything, translate, or do a quick sum").font(.system(size: 13, weight: .semibold))
-            Text("Press ⌃⌥Space from any app. Sums like 1250*1.17 and 100 usd to pkr answer as you type.")
-                .font(.system(size: 12)).foregroundStyle(.primary.opacity(0.62))
+            Text("⌃⌥Space from any app").font(.system(size: 12)).foregroundStyle(.primary.opacity(0.55))
             if !m.ask.hasKey {
                 Button("Add your \(prefs.provider.title) key") { AppDelegate.shared.showSettings(tab: "ai") }.buttonStyle(Chip())
             }
@@ -281,16 +283,15 @@ struct FocusView: View {
     @Local private var newTodo = ""
 
     var body: some View {
-        HStack(alignment: .top, spacing: 20) {
-            VStack(alignment: .leading, spacing: 10) {
+        HStack(alignment: .top, spacing: 32) {
+            VStack(alignment: .leading, spacing: 12) {
                 modes
                 HStack(spacing: 16) {
                     ring
                     VStack(alignment: .leading, spacing: 8) { controls }
                 }
             }
-            .frame(width: min(300, (m.openWidth - 60) / 2 + 30), alignment: .leading)
-            Rectangle().fill(.primary.opacity(0.08)).frame(width: 1)
+            .frame(width: min(290, (m.openWidth - 60) / 2 + 20), alignment: .leading)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Image(systemName: "plus.circle.fill").foregroundStyle(m.accent(prefs))
@@ -350,8 +351,9 @@ struct FocusView: View {
             }
         default:
             Text(m.focus.phase == .focus ? "Focus" : "Break").font(.system(size: 15, weight: .semibold))
-            Text(m.focus.sessionsToday == 0 ? "No sessions yet today" : "\(m.focus.sessionsToday) done today")
-                .font(.system(size: 11.5)).foregroundStyle(.primary.opacity(0.62))
+            if m.focus.sessionsToday > 0 {
+                Text("\(m.focus.sessionsToday) done today").font(.system(size: 11.5)).foregroundStyle(.primary.opacity(0.62))
+            }
             HStack(spacing: 8) {
                 Button(m.focus.running ? "Pause" : "Start") { m.focus.startPause() }.buttonStyle(Chip())
                 Button { m.focus.reset() } label: { Image(systemName: "arrow.counterclockwise") }.buttonStyle(Chip()).help("Reset")
@@ -377,9 +379,6 @@ struct FocusView: View {
                     .padding(.horizontal, 6).padding(.vertical, 4)
                 }
             }
-        } else {
-            Button { m.reminders.requestAccess() } label: { Label("Show Apple Reminders here", systemImage: "checklist") }
-                .buttonStyle(Chip()).padding(.top, 6)
         }
     }
 

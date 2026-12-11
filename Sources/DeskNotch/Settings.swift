@@ -278,6 +278,10 @@ struct LiveSettings: View {
             } header: { Text("Volume and brightness") } footer: {
                 Text("Hold ⌥⇧ while pressing a key for finer steps.").foregroundStyle(.secondary)
             }
+            Section("Calendar and Reminders") {
+                LabeledContent("Next event on Home") { AccessButton(allowed: AppDelegate.shared.controller.model.calendar.allowed) { AppDelegate.shared.controller.model.calendar.request() } }
+                LabeledContent("Reminders on Focus") { AccessButton(allowed: AppDelegate.shared.controller.model.reminders.allowed) { AppDelegate.shared.controller.model.reminders.requestAccess() } }
+            }
             Section("Live in the notch") {
                 Toggle("Downloads, with progress, then onto the Shelf", isOn: $prefs.downloads)
                 Toggle("New screenshots onto the Shelf", isOn: $prefs.screenshots)
@@ -297,6 +301,15 @@ struct LiveSettings: View {
             let t = AXIsProcessTrusted()
             if t != trusted { trusted = t; AppDelegate.shared.controller.applyLive() }
         }
+    }
+}
+
+struct AccessButton: View {
+    var allowed: Bool
+    var ask: () -> Void
+    var body: some View {
+        if allowed { Label("On", systemImage: "checkmark").foregroundStyle(.secondary) }
+        else { Button("Allow…", action: ask) }
     }
 }
 

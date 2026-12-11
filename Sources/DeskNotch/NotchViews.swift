@@ -460,12 +460,12 @@ struct OpenNotch: View {
     }
 
     private var tabs: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 4) {
             ForEach(m.tabs) { t in
                 Button { m.go(t) } label: {
                     Image(systemName: t.icon)
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(m.tab == t ? m.accent(prefs) : .primary.opacity(0.55))
+                        .font(.system(size: 12.5, weight: m.tab == t ? .semibold : .regular))
+                        .foregroundStyle(m.tab == t ? m.accent(prefs) : .primary.opacity(0.5))
                         .frame(width: 28, height: 24)
                         .background {
                             if m.tab == t {
@@ -481,20 +481,13 @@ struct OpenNotch: View {
     }
 
     private var status: some View {
-        HStack(spacing: 12) {
-            if let temp = m.weather.temp {
-                HStack(spacing: 4) {
-                    Image(systemName: m.weather.symbol).symbolRenderingMode(prefs.style.isLight ? .hierarchical : .multicolor).font(.system(size: 12))
-                    Text("\(Int(temp.rounded()))°").font(.system(size: 12, weight: .semibold).monospacedDigit())
-                }
-                .foregroundStyle(.primary.opacity(0.85))
-            }
+        HStack(spacing: 10) {
             TimelineView(.everyMinute) { ctx in
-                Text(ctx.date, format: .dateTime.weekday(.abbreviated).hour().minute())
-                    .font(.system(size: 12, weight: .semibold).monospacedDigit()).foregroundStyle(.primary.opacity(0.85))
+                Text(ctx.date, format: .dateTime.hour().minute())
+                    .font(.system(size: 12, weight: .medium).monospacedDigit()).foregroundStyle(.primary.opacity(0.7))
             }
             Button { AppDelegate.shared.showSettings() } label: {
-                Image(systemName: "gearshape.fill").font(.system(size: 12, weight: .semibold)).foregroundStyle(.primary.opacity(0.66))
+                Image(systemName: "gearshape").font(.system(size: 12, weight: .medium)).foregroundStyle(.primary.opacity(0.55))
                     .frame(width: 24, height: 24).contentShape(Rectangle())
             }
             .buttonStyle(Pressable())

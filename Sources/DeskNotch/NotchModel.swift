@@ -162,7 +162,7 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
     /// row of shelf files all take less room, and grow as they fill.
     var bodyHeight: CGFloat {
         switch tab {
-        case .home: return lyrics.lines.isEmpty || !Prefs.shared.showLyrics ? 128 : 162
+        case .home: return lyrics.lines.isEmpty || !Prefs.shared.showLyrics ? 124 : 146
         case .clipboard: return min(232, 82 + CGFloat(max(2, min(clipboard.clips.count, 5))) * 34)
         case .ask: return ask.messages.isEmpty && ask.error == nil ? 142 : 250
         case .shelf: return shelf.items.count > 6 ? 250 : 150

@@ -5,9 +5,8 @@ struct HomeView: View {
     var ns: Namespace.ID
 
     var body: some View {
-        HStack(alignment: .top, spacing: 18) {
-            NowPlaying(ns: ns).frame(width: min(360, m.openWidth - 252))
-            Rectangle().fill(.primary.opacity(0.08)).frame(width: 1).padding(.vertical, 4)
+        HStack(alignment: .top, spacing: 32) {
+            NowPlaying(ns: ns).frame(width: min(350, m.openWidth - 270))
             RightColumn().frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -29,7 +28,7 @@ struct NowPlaying: View {
                         .animation(.spring(response: 0.4, dampingFraction: 0.6), value: m.music.playing)
                         .onTapGesture { m.music.openPlayer() }
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(track.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                        Text(LyricsService.cleanTitle(track.title)).font(.system(size: 15, weight: .semibold)).lineLimit(1).help(track.title)
                             .contentTransition(.opacity)
                         Text(track.artist).font(.system(size: 12.5)).foregroundStyle(.primary.opacity(0.6)).lineLimit(1)
                         Spacer(minLength: 6)
@@ -47,8 +46,6 @@ struct NowPlaying: View {
                 Artwork(image: nil, size: 78, corner: 14)
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Nothing playing").font(.system(size: 15, weight: .semibold))
-                    Text("Play something in Music or Spotify and it shows up here, with lyrics.")
-                        .font(.system(size: 12)).foregroundStyle(.primary.opacity(0.66)).fixedSize(horizontal: false, vertical: true)
                     Button("Open Music") { m.music.openPlayer() }.buttonStyle(Chip())
                 }
             }
@@ -121,7 +118,6 @@ struct LyricLine: View {
             let lines = m.lyrics.lines
             let i = m.lyrics.index(at: m.music.position(at: ctx.date))
             let current = i.map { lines[$0].text } ?? ""
-            let next = (i.map { $0 + 1 } ?? 0) < lines.count ? lines[(i.map { $0 + 1 } ?? 0)].text : ""
             VStack(alignment: .leading, spacing: 2) {
                 if lines.isEmpty {
                     Text(" ").font(.system(size: 14))
@@ -130,9 +126,6 @@ struct LyricLine: View {
                         .font(.system(size: 14, weight: .semibold)).foregroundStyle(m.accent(prefs))
                         .id("c\(i ?? -1)")
                         .transition(.asymmetric(insertion: .push(from: .bottom), removal: .push(from: .bottom)).combined(with: .opacity))
-                    Text(next).font(.system(size: 12, weight: .medium)).foregroundStyle(.primary.opacity(0.55))
-                        .id("n\(i ?? -1)")
-                        .transition(.push(from: .bottom).combined(with: .opacity))
                 }
             }
             .lineLimit(1)
@@ -158,13 +151,9 @@ struct WeatherCard: View {
                 Image(systemName: m.weather.symbol).symbolRenderingMode(prefs.style.isLight ? .hierarchical : .multicolor).font(.system(size: 26))
                     .symbolEffect(.pulse, options: .nonRepeating, value: m.weather.code)
                 VStack(alignment: .leading, spacing: 1) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text("\(Int(t.rounded()))°").font(.system(size: 22, weight: .semibold).monospacedDigit())
-                        if let h = m.weather.high, let l = m.weather.low {
-                            Text("\(Int(h.rounded()))° / \(Int(l.rounded()))°").font(.system(size: 11, weight: .medium).monospacedDigit()).foregroundStyle(.primary.opacity(0.62))
-                        }
-                    }
-                    Text("\(prefs.city) · \(m.weather.summary)").font(.system(size: 11.5)).foregroundStyle(.primary.opacity(0.6)).lineLimit(1)
+                    Text("\(Int(t.rounded()))°").font(.system(size: 22, weight: .semibold).monospacedDigit())
+                    Text(m.weather.summary).font(.system(size: 11.5)).foregroundStyle(.primary.opacity(0.6)).lineLimit(1)
+                        .help("\(prefs.city)" + (m.weather.high.map { ", high \(Int($0.rounded()))°" } ?? "") + (m.weather.low.map { ", low \(Int($0.rounded()))°" } ?? ""))
                 }
             }
         }
@@ -177,7 +166,7 @@ struct RightColumn: View {
     @Local private var month = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 14) {
             if month { MonthView(close: { withAnimation(.snappy) { month = false } }).transition(.blurReplace) }
             else {
                 WeatherCard()
@@ -240,29 +229,14 @@ struct UpNext: View {
 
     var body: some View {
         if !m.calendar.allowed {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Your next events can show here.").font(.system(size: 12)).foregroundStyle(.primary.opacity(0.66))
-                Button(m.calendar.asked ? "Allow in System Settings" : "Show my calendar") {
-                    if m.calendar.asked {
-                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!)
-                    } else { m.calendar.request() }
-                }
-                .buttonStyle(Chip())
-            }
+            EmptyView()
         } else {
             VStack(alignment: .leading, spacing: 7) {
-                HStack {
-                    Text("Up next").font(.system(size: 11, weight: .semibold)).foregroundStyle(.primary.opacity(0.58))
-                    Spacer()
-                    if let showMonth {
-                        Button(action: showMonth) { Label("Month", systemImage: "calendar").font(.system(size: 11, weight: .semibold)) }
-                            .buttonStyle(Pressable()).foregroundStyle(.primary.opacity(0.66))
-                    }
-                }
                 if m.calendar.events.isEmpty {
                     Text("Nothing this week").font(.system(size: 12)).foregroundStyle(.primary.opacity(0.62))
+                        .onTapGesture { showMonth?() }
                 }
-                ForEach(m.calendar.events.prefix(2)) { e in
+                ForEach(m.calendar.events.prefix(1)) { e in
                     HStack(spacing: 8) {
                         Capsule().fill(e.color).frame(width: 3, height: 26)
                         VStack(alignment: .leading, spacing: 1) {
@@ -276,7 +250,8 @@ struct UpNext: View {
                         }
                     }
                     .contentShape(Rectangle())
-                    .onTapGesture { m.calendar.openCalendar() }
+                    .onTapGesture { showMonth?() }
+                    .help("Show the month")
                 }
             }
         }

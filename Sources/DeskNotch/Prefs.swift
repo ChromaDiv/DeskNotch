@@ -146,7 +146,7 @@ enum Provider: String, CaseIterable, Identifiable {
         waterEvery = d.integer(forKey: "waterEvery")
         eventAlert = d.integer(forKey: "eventAlert")
         chargingAlert = d.bool(forKey: "chargingAlert")
-        hiddenTabs = d.stringArray(forKey: "hiddenTabs") ?? []
+        hiddenTabs = d.stringArray(forKey: "hiddenTabs") ?? ["tools", "mirror"]
         levelHUD = d.bool(forKey: "levelHUD")
         replaceHUD = d.bool(forKey: "replaceHUD")
         volumeClick = d.bool(forKey: "volumeClick")
