@@ -1,0 +1,317 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// The notch outline: square shoulders that flare into the menu bar at the top (like the camera housing) and
+/// rounded corners at the bottom. Floating style is a plain rounded pill. Both radii animate, so it morphs.
+struct NotchOutline: Shape {
+    var flare: CGFloat
+    var radius: CGFloat
+    var floating: Bool
+
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { .init(flare, radius) }
+        set { flare = newValue.first; radius = newValue.second }
+    }
+
+    func path(in r: CGRect) -> Path {
+        if floating { return RoundedRectangle(cornerRadius: radius, style: .continuous).path(in: r) }
+        let t = flare, b = min(radius, (r.height - t) / 2)
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY))
+        p.addQuadCurve(to: CGPoint(x: r.minX + t, y: r.minY + t), control: CGPoint(x: r.minX + t, y: r.minY))
+        p.addLine(to: CGPoint(x: r.minX + t, y: r.maxY - b))
+        p.addQuadCurve(to: CGPoint(x: r.minX + t + b, y: r.maxY), control: CGPoint(x: r.minX + t, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.maxX - t - b, y: r.maxY))
+        p.addQuadCurve(to: CGPoint(x: r.maxX - t, y: r.maxY - b), control: CGPoint(x: r.maxX - t, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.maxX - t, y: r.minY + t))
+        p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.minY), control: CGPoint(x: r.maxX - t, y: r.minY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+extension NotchModel {
+    func accent(_ p: Prefs) -> Color { p.accent == .artwork && music.artwork != nil ? music.tint : p.accent.fixed }
+}
+
+struct NotchRoot: View {
+    @Environment(NotchModel.self) private var m
+    @Environment(Prefs.self) private var prefs
+    var close: () -> Void
+    @Namespace private var ns
+
+    private var floating: Bool { prefs.style == .floating }
+    private var flare: CGFloat { floating ? 0 : (m.expanded ? 14 : 6) }
+    private var radius: CGFloat {
+        if floating { return m.expanded ? 28 : m.size.height / 2 }
+        return m.expanded ? 30 : 11
+    }
+
+    var body: some View {
+        @Bindable var m = m
+        let size = m.size
+        let outline = NotchOutline(flare: flare, radius: radius, floating: floating)
+        ZStack(alignment: .top) {
+            background(outline)
+            ZStack {
+                if m.expanded {
+                    OpenNotch(close: close, ns: ns)
+                        .transition(AnyTransition.asymmetric(insertion: AnyTransition(.blurReplace).animation(.easeOut(duration: 0.24).delay(0.05)),
+                                                           removal: AnyTransition.opacity.animation(.easeIn(duration: 0.1))))
+                } else {
+                    ClosedNotch(ns: ns)
+                        .transition(.opacity.animation(.easeOut(duration: 0.18)))
+                }
+            }
+            .frame(width: size.width, height: size.height)
+            .padding(.horizontal, flare)
+            .clipShape(outline)
+            if m.dropTargeted {
+                outline.stroke(m.accent(prefs), style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
+                    .transition(.opacity)
+            }
+        }
+        .frame(width: size.width + flare * 2, height: size.height)
+        .padding(.top, floating ? 6 : 0)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .padding(.horizontal, NotchController.margin)
+        .environment(\.colorScheme, .dark)
+        .onDrop(of: [.fileURL], isTargeted: $m.dropTargeted) { providers in
+            for p in providers {
+                _ = p.loadObject(ofClass: URL.self) { url, _ in
+                    guard let url else { return }
+                    DispatchQueue.main.async { self.m.shelf.add([url]); self.m.tab = .shelf }
+                }
+            }
+            return true
+        }
+        .animation(.spring(response: 0.42, dampingFraction: 0.8), value: m.tab)
+        .animation(.spring(response: 0.38, dampingFraction: 0.78), value: m.closedSize)
+        .animation(.snappy, value: m.dropTargeted)
+        .onChange(of: m.music.track) { _, t in m.lyrics.load(t) }
+        .onAppear { m.lyrics.load(m.music.track) }
+    }
+
+    @ViewBuilder private func background(_ outline: NotchOutline) -> some View {
+        let shadow = Color.black.opacity(m.expanded ? 0.55 : 0)
+        switch prefs.style {
+        case .classic:
+            outline.fill(.black)
+                .overlay {
+                    // A soft wash of the artwork's colour while music plays.
+                    if m.expanded && m.music.artwork != nil && m.tab == .home {
+                        RadialGradient(colors: [m.music.tint.opacity(0.28), .clear], center: .init(x: 0.18, y: 0.55), startRadius: 0, endRadius: 260)
+                            .clipShape(outline).transition(.opacity)
+                    }
+                }
+                .shadow(color: shadow, radius: 22, y: 10)
+        case .glass:
+            if #available(macOS 26.0, *) {
+                Color.clear.glassEffect(.regular.tint(.black.opacity(0.42)), in: outline)
+                    .shadow(color: shadow.opacity(0.6), radius: 22, y: 10)
+            } else {
+                outline.fill(.ultraThickMaterial).overlay(outline.fill(.black.opacity(0.35)))
+                    .shadow(color: shadow, radius: 22, y: 10)
+            }
+        case .floating:
+            outline.fill(Color(white: 0.035))
+                .overlay(outline.stroke(.white.opacity(0.09), lineWidth: 1))
+                .shadow(color: .black.opacity(m.expanded ? 0.5 : 0.3), radius: m.expanded ? 24 : 8, y: m.expanded ? 12 : 3)
+        }
+    }
+}
+
+// MARK: closed
+
+/// The closed notch: invisible on a notched screen until something is going on, then a little ear on each
+/// side of the camera, artwork and a level meter while music plays, a countdown while a timer runs.
+struct ClosedNotch: View {
+    @Environment(NotchModel.self) private var m
+    @Environment(Prefs.self) private var prefs
+    var ns: Namespace.ID
+
+    var body: some View {
+        HStack(spacing: 0) {
+            left.frame(width: NotchModel.earWidth + 6, alignment: .leading)
+            Spacer(minLength: 0)
+            right.frame(width: NotchModel.earWidth + 6, alignment: .trailing)
+        }
+        .padding(.horizontal, 10)
+        .frame(maxHeight: .infinity)
+        .animation(.spring(response: 0.38, dampingFraction: 0.75), value: m.activity)
+        .animation(.spring(response: 0.38, dampingFraction: 0.75), value: m.toast)
+    }
+
+    @ViewBuilder private var left: some View {
+        if m.toast != nil {
+            Image(systemName: "checkmark.circle.fill").font(.system(size: 15, weight: .semibold)).foregroundStyle(m.accent(prefs))
+                .transition(.scale(scale: 0.4).combined(with: .opacity))
+        } else if m.activity == .music {
+            Artwork(image: m.music.artwork, size: 22, corner: 6)
+                .matchedGeometryEffect(id: "art", in: ns)
+                .transition(.scale(scale: 0.4).combined(with: .opacity))
+        } else if m.activity == .timer {
+            Image(systemName: m.focus.phase == .focus ? "timer" : "cup.and.saucer.fill")
+                .font(.system(size: 14, weight: .semibold)).foregroundStyle(m.accent(prefs))
+                .transition(.scale(scale: 0.4).combined(with: .opacity))
+        }
+    }
+
+    @ViewBuilder private var right: some View {
+        if let toast = m.toast {
+            Text(toast).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white).lineLimit(1).fixedSize()
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
+        } else if m.activity == .music {
+            Bars(playing: m.music.playing, color: m.accent(prefs)).frame(width: 18, height: 14)
+                .transition(.scale(scale: 0.4).combined(with: .opacity))
+        } else if m.activity == .timer {
+            TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                Text(clock(m.focus.remaining(at: ctx.date))).font(.system(size: 12, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(m.accent(prefs)).contentTransition(.numericText(countsDown: true))
+                    .animation(.snappy, value: Int(m.focus.remaining(at: ctx.date)))
+            }
+            .transition(.scale(scale: 0.4).combined(with: .opacity))
+        }
+    }
+}
+
+func clock(_ seconds: Double) -> String {
+    let s = Int(seconds.rounded(.up))
+    return String(format: "%d:%02d", s / 60, s % 60)
+}
+
+/// A lively level meter for the closed notch. Real levels would need permission to record the Mac's audio,
+/// so it moves to an organic rhythm while music plays and settles when paused.
+struct Bars: View {
+    var playing: Bool
+    var color: Color
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !playing)) { ctx in
+            let t = ctx.date.timeIntervalSinceReferenceDate
+            HStack(alignment: .center, spacing: 2.5) {
+                ForEach(0..<4, id: \.self) { i in
+                    let phase = Double(i) * 1.7
+                    let h = playing ? 0.3 + 0.7 * abs(sin(t * (3.1 + Double(i) * 0.9) + phase) * cos(t * 1.3 + phase)) : 0.22
+                    Capsule().fill(color.gradient).frame(width: 3, height: 14 * h)
+                }
+            }
+            .frame(maxHeight: .infinity)
+            .animation(.easeOut(duration: 0.12), value: playing)
+        }
+    }
+}
+
+struct Artwork: View {
+    var image: NSImage?
+    var size: CGFloat
+    var corner: CGFloat
+    var body: some View {
+        Group {
+            if let image { Image(nsImage: image).resizable().aspectRatio(contentMode: .fill) }
+            else {
+                LinearGradient(colors: [Color(white: 0.22), Color(white: 0.12)], startPoint: .top, endPoint: .bottom)
+                    .overlay(Image(systemName: "music.note").font(.system(size: size * 0.4, weight: .semibold)).foregroundStyle(.white.opacity(0.5)))
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+    }
+}
+
+// MARK: open
+
+struct OpenNotch: View {
+    @Environment(NotchModel.self) private var m
+    @Environment(Prefs.self) private var prefs
+    var close: () -> Void
+    var ns: Namespace.ID
+    @Namespace private var tabNS
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                tabs.frame(maxWidth: .infinity, alignment: .leading)
+                Color.clear.frame(width: m.notch.width)
+                status.frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .frame(height: max(m.notch.height, NotchModel.barHeight))
+            .padding(.horizontal, 18)
+
+            ZStack {
+                switch m.tab {
+                case .home: HomeView(ns: ns)
+                case .shelf: ShelfView()
+                case .clipboard: ClipboardView()
+                case .ask: AskView(close: close)
+                case .focus: FocusView()
+                }
+            }
+            .id(m.tab)
+            .transition(.blurReplace.combined(with: .opacity))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .padding(.horizontal, 20)
+            .padding(.top, 6)
+            .padding(.bottom, 16)
+        }
+    }
+
+    private var tabs: some View {
+        HStack(spacing: 2) {
+            ForEach(Tab.allCases) { t in
+                Button { withAnimation(.spring(response: 0.36, dampingFraction: 0.8)) { m.tab = t } } label: {
+                    Image(systemName: t.icon)
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(m.tab == t ? m.accent(prefs) : .white.opacity(0.55))
+                        .frame(width: 32, height: 24)
+                        .background {
+                            if m.tab == t {
+                                Capsule().fill(m.accent(prefs).opacity(0.18)).matchedGeometryEffect(id: "tab", in: tabNS)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(Pressable())
+                .help(t.title)
+            }
+        }
+    }
+
+    private var status: some View {
+        HStack(spacing: 12) {
+            if let temp = m.weather.temp {
+                HStack(spacing: 4) {
+                    Image(systemName: m.weather.symbol).symbolRenderingMode(.multicolor).font(.system(size: 12))
+                    Text("\(Int(temp.rounded()))°").font(.system(size: 12, weight: .semibold).monospacedDigit())
+                }
+                .foregroundStyle(.white.opacity(0.85))
+            }
+            TimelineView(.everyMinute) { ctx in
+                Text(ctx.date, format: .dateTime.weekday(.abbreviated).hour().minute())
+                    .font(.system(size: 12, weight: .semibold).monospacedDigit()).foregroundStyle(.white.opacity(0.85))
+            }
+            Button { AppDelegate.shared.showSettings() } label: {
+                Image(systemName: "gearshape.fill").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.55))
+                    .frame(width: 24, height: 24).contentShape(Rectangle())
+            }
+            .buttonStyle(Pressable())
+            .help("Settings")
+        }
+    }
+}
+
+/// Buttons that dip when pressed and brighten on hover, quick enough to feel physical.
+struct Pressable: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { PressableBody(configuration: configuration) }
+    private struct PressableBody: View {
+        let configuration: ButtonStyleConfiguration
+        @Local private var hover = false
+        var body: some View {
+            configuration.label
+                .scaleEffect(configuration.isPressed ? 0.88 : (hover ? 1.06 : 1))
+                .brightness(hover ? 0.12 : 0)
+                .animation(.spring(response: 0.22, dampingFraction: 0.6), value: configuration.isPressed)
+                .animation(.easeOut(duration: 0.15), value: hover)
+                .onHover { hover = $0 }
+        }
+    }
+}

@@ -1,0 +1,23 @@
+import Foundation
+
+/// `DeskNotch --selftest`: the parsers that have to be right, checked on every build.
+func selfTest() {
+    func near(_ a: Double?, _ b: Double) -> Bool { a.map { abs($0 - b) < 1e-9 } ?? false }
+    let sums: [(String, Double)] = [("2+3*4", 14), ("(2+3)*4", 20), ("2^3^2", 512), ("-3^2", -9), ("10/4", 2.5), ("1,250*2", 2500),
+                                    ("50%", 0.5), ("200*15%", 30), ("sqrt(16)+1", 5), ("2×3÷4", 1.5), ("12*7=", 84), ("2^-1", 0.5), ("-(2+3)", -5), ("2 pi", .nan)]
+    for (s, v) in sums {
+        if v.isNaN { precondition(Calc.evaluate(s) == nil, "should reject \(s)") }
+        else { precondition(near(Calc.evaluate(s), v), "\(s) = \(String(describing: Calc.evaluate(s))), want \(v)") }
+    }
+    precondition(Calc.evaluate("1/0") == nil && Calc.evaluate("(2+3") == nil && Calc.evaluate("") == nil)
+    precondition(Calc.looksLikeMath("12*7") && Calc.looksLikeMath("sqrt(2)") && !Calc.looksLikeMath("42") && !Calc.looksLikeMath("what is 2+2"))
+
+    precondition(Currency.parse("100 usd to pkr") == .init(amount: 100, from: "USD", to: "PKR"))
+    precondition(Currency.parse("$20 in eur=") == .init(amount: 20, from: "USD", to: "EUR"))
+    precondition(Currency.parse("1,500 GBP = jpy") == .init(amount: 1500, from: "GBP", to: "JPY"))
+    precondition(Currency.parse("hello usd to pkr") == nil && Currency.parse("100 to pkr") == nil)
+
+    let l = LyricsService.parse("[ar: x]\n[00:01.50]One\n[00:10.00][01:00.00]Chorus\n[00:05.25]\nplain")
+    precondition(l.map(\.time) == [1.5, 5.25, 10, 60] && l.map(\.text) == ["One", "", "Chorus", "Chorus"], "\(l)")
+    print("selftest ok")
+}

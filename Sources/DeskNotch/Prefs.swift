@@ -1,0 +1,134 @@
+import SwiftUI
+import Security
+
+enum NotchStyle: String, CaseIterable, Identifiable {
+    case classic, glass, floating
+    var id: String { rawValue }
+    var title: String { ["classic": "Classic", "glass": "Glass", "floating": "Floating"][rawValue]! }
+    var detail: String {
+        switch self {
+        case .classic: "Black, grows out of the notch as if it were part of it."
+        case .glass: "Frosted glass that lets your wallpaper through."
+        case .floating: "A pill that floats just under the top of the screen."
+        }
+    }
+}
+
+enum Accent: String, CaseIterable, Identifiable {
+    case sky, jade, amber, iris, rose, artwork
+    var id: String { rawValue }
+    var title: String { rawValue == "artwork" ? "From artwork" : rawValue.capitalized }
+    var fixed: Color {
+        switch self {
+        case .jade: Color(red: 0.09, green: 0.79, blue: 0.55)
+        case .amber: Color(red: 1, green: 0.71, blue: 0.28)
+        case .iris: Color(red: 0.62, green: 0.55, blue: 1)
+        case .rose: Color(red: 1, green: 0.42, blue: 0.55)
+        case .sky, .artwork: Color(red: 0.35, green: 0.72, blue: 1)
+        }
+    }
+}
+
+enum Provider: String, CaseIterable, Identifiable {
+    case claude, gemini
+    var id: String { rawValue }
+    var title: String { self == .claude ? "Claude" : "Gemini" }
+}
+
+/// Settings, saved as they change.
+@Observable final class Prefs {
+    static let shared = Prefs()
+    private let d = UserDefaults.standard
+
+    var style: NotchStyle { didSet { d.set(style.rawValue, forKey: "style") } }
+    var accent: Accent { didSet { d.set(accent.rawValue, forKey: "accent") } }
+    /// Seconds the pointer rests on the notch before it opens.
+    var openDelay: Double { didSet { d.set(openDelay, forKey: "openDelay") } }
+    var haptics: Bool { didSet { d.set(haptics, forKey: "haptics") } }
+    var showLyrics: Bool { didSet { d.set(showLyrics, forKey: "showLyrics") } }
+    var provider: Provider { didSet { d.set(provider.rawValue, forKey: "provider") } }
+    var claudeModel: String { didSet { d.set(claudeModel, forKey: "claudeModel") } }
+    var geminiModel: String { didSet { d.set(geminiModel, forKey: "geminiModel") } }
+    var translateTo: String { didSet { d.set(translateTo, forKey: "translateTo") } }
+    var city: String { didSet { d.set(city, forKey: "city") } }
+    var lat: Double { didSet { d.set(lat, forKey: "lat") } }
+    var lon: Double { didSet { d.set(lon, forKey: "lon") } }
+    var clipLimit: Int { didSet { d.set(clipLimit, forKey: "clipLimit") } }
+    var focusMinutes: Int { didSet { d.set(focusMinutes, forKey: "focusMinutes") } }
+    var breakMinutes: Int { didSet { d.set(breakMinutes, forKey: "breakMinutes") } }
+
+    private init() {
+        d.register(defaults: ["style": "classic", "accent": "sky", "openDelay": 0.04, "haptics": true, "showLyrics": true,
+                              "provider": "claude", "claudeModel": "claude-opus-5-5", "geminiModel": "gemini-flash-latest",
+                              "translateTo": "English", "city": "", "lat": 0.0, "lon": 0.0, "clipLimit": 100,
+                              "focusMinutes": 25, "breakMinutes": 5])
+        style = NotchStyle(rawValue: d.string(forKey: "style")!) ?? .classic
+        accent = Accent(rawValue: d.string(forKey: "accent")!) ?? .sky
+        openDelay = d.double(forKey: "openDelay")
+        haptics = d.bool(forKey: "haptics")
+        showLyrics = d.bool(forKey: "showLyrics")
+        provider = Provider(rawValue: d.string(forKey: "provider")!) ?? .claude
+        claudeModel = d.string(forKey: "claudeModel")!
+        geminiModel = d.string(forKey: "geminiModel")!
+        translateTo = d.string(forKey: "translateTo")!
+        city = d.string(forKey: "city")!
+        lat = d.double(forKey: "lat")
+        lon = d.double(forKey: "lon")
+        clipLimit = d.integer(forKey: "clipLimit")
+        focusMinutes = d.integer(forKey: "focusMinutes")
+        breakMinutes = d.integer(forKey: "breakMinutes")
+    }
+}
+
+/// API keys live in the login keychain, never in preferences.
+enum Keychain {
+    private static let service = "com.mymaclab.desknotch"
+
+    static func get(_ account: String) -> String? {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                kSecAttrAccount as String: account, kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
+        var out: AnyObject?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    static func set(_ value: String, for account: String) {
+        let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: account]
+        SecItemDelete(base as CFDictionary)
+        let v = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !v.isEmpty else { return }
+        var add = base
+        add[kSecValueData as String] = Data(v.utf8)
+        SecItemAdd(add as CFDictionary, nil)
+    }
+}
+
+/// ~/Library/Application Support/DeskNotch
+let supportDir: URL = {
+    let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("DeskNotch")
+    try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+    return u
+}()
+
+func saveJSON<T: Encodable>(_ value: T, _ name: String) {
+    let url = supportDir.appendingPathComponent(name)
+    DispatchQueue.global(qos: .utility).async { try? JSONEncoder().encode(value).write(to: url, options: .atomic) }
+}
+
+func loadJSON<T: Decodable>(_ type: T.Type, _ name: String) -> T? {
+    guard let data = try? Data(contentsOf: supportDir.appendingPathComponent(name)) else { return nil }
+    return try? JSONDecoder().decode(type, from: data)
+}
+
+/// View-local state, like SwiftUI's @State. The SDK's @State is a compiler macro whose plugin ships only with
+/// Xcode; this builds with the command-line tools alone.
+@propertyWrapper struct Local<Value>: DynamicProperty {
+    final class Box: ObservableObject { @Published var value: Value; init(_ v: Value) { value = v } }
+    @StateObject private var box: Box
+    init(wrappedValue: @autoclosure @escaping () -> Value) { _box = StateObject(wrappedValue: Box(wrappedValue())) }
+    var wrappedValue: Value {
+        get { box.value }
+        nonmutating set { box.value = newValue }
+    }
+    var projectedValue: Binding<Value> { Binding(get: { box.value }, set: { box.value = $0 }) }
+}

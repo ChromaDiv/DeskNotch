@@ -1,0 +1,233 @@
+import SwiftUI
+
+struct HomeView: View {
+    @Environment(NotchModel.self) private var m
+    var ns: Namespace.ID
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 18) {
+            NowPlaying(ns: ns).frame(width: 360)
+            Rectangle().fill(.white.opacity(0.08)).frame(width: 1).padding(.vertical, 4)
+            VStack(alignment: .leading, spacing: 12) {
+                WeatherCard()
+                UpNext()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+struct NowPlaying: View {
+    @Environment(NotchModel.self) private var m
+    @Environment(Prefs.self) private var prefs
+    var ns: Namespace.ID
+
+    var body: some View {
+        if let track = m.music.track {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 14) {
+                    Artwork(image: m.music.artwork, size: 78, corner: 14)
+                        .matchedGeometryEffect(id: "art", in: ns)
+                        .shadow(color: m.music.tint.opacity(0.45), radius: 16, y: 6)
+                        .scaleEffect(m.music.playing ? 1 : 0.93)
+                        .animation(.spring(response: 0.4, dampingFraction: 0.6), value: m.music.playing)
+                        .onTapGesture { m.music.openPlayer() }
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(track.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                            .contentTransition(.opacity)
+                        Text(track.artist).font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                        Spacer(minLength: 6)
+                        Scrubber(track: track)
+                        Controls()
+                    }
+                    .frame(height: 78)
+                }
+                if prefs.showLyrics { LyricLine() }
+            }
+            .id(track.key)
+            .transition(.blurReplace)
+        } else {
+            HStack(spacing: 14) {
+                Artwork(image: nil, size: 78, corner: 14)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Nothing playing").font(.system(size: 15, weight: .semibold))
+                    Text("Play something in Music or Spotify and it shows up here, with lyrics.")
+                        .font(.system(size: 12)).foregroundStyle(.white.opacity(0.55)).fixedSize(horizontal: false, vertical: true)
+                    Button("Open Music") { m.music.openPlayer() }.buttonStyle(Chip())
+                }
+            }
+        }
+    }
+}
+
+struct Scrubber: View {
+    @Environment(NotchModel.self) private var m
+    @Environment(Prefs.self) private var prefs
+    var track: Track
+    @Local private var dragging: Double?
+    @Local private var hover = false
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 20, paused: !m.music.playing)) { ctx in
+            let pos = dragging ?? m.music.position(at: ctx.date)
+            let frac = track.duration > 0 ? pos / track.duration : 0
+            VStack(spacing: 3) {
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.white.opacity(0.14))
+                        Capsule().fill(m.accent(prefs).gradient).frame(width: max(4, g.size.width * frac))
+                    }
+                    .frame(height: hover || dragging != nil ? 6 : 4)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: 0)
+                        .onChanged { v in dragging = max(0, min(1, v.location.x / g.size.width)) * track.duration }
+                        .onEnded { _ in if let d = dragging { m.music.seek(d) }; dragging = nil })
+                }
+                .frame(height: 10)
+                HStack {
+                    Text(clock(pos)); Spacer(); Text("-" + clock(max(0, track.duration - pos)))
+                }
+                .font(.system(size: 9.5, weight: .medium).monospacedDigit()).foregroundStyle(.white.opacity(0.45))
+            }
+        }
+        .onHover { h in withAnimation(.snappy(duration: 0.2)) { hover = h } }
+    }
+}
+
+struct Controls: View {
+    @Environment(NotchModel.self) private var m
+    var body: some View {
+        HStack(spacing: 22) {
+            Spacer(minLength: 0)
+            button("backward.fill", 13) { m.music.previous() }
+            button(m.music.playing ? "pause.fill" : "play.fill", 19) { m.music.playPause() }
+                .contentTransition(.symbolEffect(.replace.downUp))
+            button("forward.fill", 13) { m.music.next() }
+            Spacer(minLength: 0)
+        }
+    }
+    private func button(_ icon: String, _ size: CGFloat, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: size, weight: .semibold)).frame(width: 26, height: 20).contentShape(Rectangle())
+        }
+        .buttonStyle(Pressable())
+    }
+}
+
+/// The line being sung, lit in the accent colour; the next one waits below, dimmed. Lines slide up as the song moves on.
+struct LyricLine: View {
+    @Environment(NotchModel.self) private var m
+    @Environment(Prefs.self) private var prefs
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 10, paused: !m.music.playing)) { ctx in
+            let lines = m.lyrics.lines
+            let i = m.lyrics.index(at: m.music.position(at: ctx.date))
+            let current = i.map { lines[$0].text } ?? ""
+            let next = (i.map { $0 + 1 } ?? 0) < lines.count ? lines[(i.map { $0 + 1 } ?? 0)].text : ""
+            VStack(alignment: .leading, spacing: 2) {
+                if lines.isEmpty {
+                    Text(" ").font(.system(size: 14))
+                } else {
+                    Text(current.isEmpty ? "♪" : current)
+                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(m.accent(prefs))
+                        .id("c\(i ?? -1)")
+                        .transition(.asymmetric(insertion: .push(from: .bottom), removal: .push(from: .bottom)).combined(with: .opacity))
+                    Text(next).font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.35))
+                        .id("n\(i ?? -1)")
+                        .transition(.push(from: .bottom).combined(with: .opacity))
+                }
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .clipped()
+            .animation(.spring(response: 0.45, dampingFraction: 0.85), value: i)
+        }
+    }
+}
+
+struct WeatherCard: View {
+    @Environment(NotchModel.self) private var m
+    @Environment(Prefs.self) private var prefs
+
+    var body: some View {
+        if prefs.city.isEmpty {
+            Button { AppDelegate.shared.showSettings(tab: "weather") } label: {
+                Label("Add your city for weather", systemImage: "cloud.sun.fill").font(.system(size: 12, weight: .medium))
+            }
+            .buttonStyle(Chip())
+        } else if let t = m.weather.temp {
+            HStack(spacing: 10) {
+                Image(systemName: m.weather.symbol).symbolRenderingMode(.multicolor).font(.system(size: 26))
+                    .symbolEffect(.pulse, options: .nonRepeating, value: m.weather.code)
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text("\(Int(t.rounded()))°").font(.system(size: 22, weight: .semibold).monospacedDigit())
+                        if let h = m.weather.high, let l = m.weather.low {
+                            Text("\(Int(h.rounded()))° / \(Int(l.rounded()))°").font(.system(size: 11, weight: .medium).monospacedDigit()).foregroundStyle(.white.opacity(0.5))
+                        }
+                    }
+                    Text("\(prefs.city) · \(m.weather.summary)").font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                }
+            }
+        }
+    }
+}
+
+struct UpNext: View {
+    @Environment(NotchModel.self) private var m
+
+    var body: some View {
+        if !m.calendar.allowed {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Your next events can show here.").font(.system(size: 12)).foregroundStyle(.white.opacity(0.55))
+                Button(m.calendar.asked ? "Allow in System Settings" : "Show my calendar") {
+                    if m.calendar.asked {
+                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!)
+                    } else { m.calendar.request() }
+                }
+                .buttonStyle(Chip())
+            }
+        } else if m.calendar.events.isEmpty {
+            Label("Nothing in the next three days", systemImage: "calendar").font(.system(size: 12)).foregroundStyle(.white.opacity(0.5))
+        } else {
+            VStack(alignment: .leading, spacing: 7) {
+                ForEach(m.calendar.events.prefix(3)) { e in
+                    HStack(spacing: 8) {
+                        Capsule().fill(e.color).frame(width: 3, height: 26)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(e.title).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+                            Text(when(e)).font(.system(size: 11).monospacedDigit()).foregroundStyle(.white.opacity(0.5))
+                        }
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture { m.calendar.openCalendar() }
+                }
+            }
+        }
+    }
+
+    private func when(_ e: CalendarService.Event) -> String {
+        let now = Date()
+        if e.allDay { return Calendar.current.isDateInToday(e.start) ? "All day" : e.start.formatted(.dateTime.weekday(.wide)) }
+        if e.start <= now { return "Now · until " + e.end.formatted(date: .omitted, time: .shortened) }
+        let mins = Int(e.start.timeIntervalSince(now) / 60)
+        if mins < 60 { return "In \(max(1, mins)) min" }
+        if Calendar.current.isDateInToday(e.start) { return e.start.formatted(date: .omitted, time: .shortened) }
+        if Calendar.current.isDateInTomorrow(e.start) { return "Tomorrow " + e.start.formatted(date: .omitted, time: .shortened) }
+        return e.start.formatted(.dateTime.weekday(.abbreviated).hour().minute())
+    }
+}
+
+/// A small rounded button for secondary actions.
+struct Chip: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 12, weight: .semibold))
+            .padding(.horizontal, 11).padding(.vertical, 6)
+            .background(.white.opacity(configuration.isPressed ? 0.2 : 0.1), in: Capsule())
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .animation(.spring(response: 0.2, dampingFraction: 0.6), value: configuration.isPressed)
+    }
+}

@@ -1,0 +1,49 @@
+{
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "content.svg",
+          "name": "content"
+        },
+        {
+          "image-name": "island.svg",
+          "name": "island"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.4
+      }
+    },
+    {
+      "layers": [
+        {
+          "image-name": "display.svg",
+          "name": "display"
+        },
+        {
+          "image-name": "stand.svg",
+          "name": "stand"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.4
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}
