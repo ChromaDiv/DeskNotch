@@ -37,9 +37,9 @@ enum Tab: String, CaseIterable, Identifiable {
 /// The app's motion, in one place. The pill answers your pointer at once (a springy swell, like a press),
 /// then opens with a quick spring; closing leaves at once and lands softly (ease out); pages glide.
 enum Motion {
-    static let touch = Animation.spring(response: 0.28, dampingFraction: 0.66)
-    static let open = Animation.spring(response: 0.44, dampingFraction: 0.82)
-    static let close = Animation.timingCurve(0.2, 0.9, 0.3, 1, duration: 0.42)
+    static let touch = Animation.spring(response: 0.28, dampingFraction: 0.58)
+    static let open = Animation.spring(response: 0.46, dampingFraction: 0.68)
+    static let close = Animation.spring(response: 0.36, dampingFraction: 0.8)
     static let page = Animation.spring(response: 0.42, dampingFraction: 0.84)
     static let settle = Animation.spring(response: 0.32, dampingFraction: 0.62)
 }
