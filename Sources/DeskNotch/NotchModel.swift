@@ -72,14 +72,27 @@ struct Toast: Equatable { var text: String; var icon: String }
         return .none
     }
 
-    var widgetsShown: Bool { Prefs.shared.leftWidget != .none || Prefs.shared.rightWidget != .none }
+    var widgetsShown: Bool { hasContent(Prefs.shared.leftWidget) || hasContent(Prefs.shared.rightWidget) }
+
+    /// Whether a widget has anything to show right now, so the pill doesn't keep room for an empty one.
+    func hasContent(_ w: Widget) -> Bool {
+        switch w {
+        case .none: false
+        case .weather: weather.temp != nil
+        case .prayer: Prefs.shared.prayers && !prayer.today.isEmpty
+        case .event: calendar.events.contains { !$0.allDay }
+        case .battery: Battery.read() != nil
+        case .time, .date, .water: true
+        }
+    }
 
     /// Width of each side of the closed notch, beside the camera.
     var earWidth: CGFloat {
         if toast != nil { return 96 }
         switch activity {
-        case .music, .timer: return 50
-        case .none: return widgetsShown ? 76 : 0
+        case .music: return 40
+        case .timer: return 48
+        case .none: return widgetsShown ? 60 : 0
         }
     }
 

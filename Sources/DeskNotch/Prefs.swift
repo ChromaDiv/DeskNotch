@@ -43,7 +43,7 @@ enum NotchWidth: String, CaseIterable, Identifiable {
     case compact, medium, large
     var id: String { rawValue }
     var title: String { rawValue.capitalized }
-    var points: CGFloat { switch self { case .compact: 90; case .medium: 110; case .large: 130 } }
+    var points: CGFloat { switch self { case .compact: 40; case .medium: 70; case .large: 100 } }
 }
 
 /// What the closed notch shows on either side of the camera when nothing is playing.
