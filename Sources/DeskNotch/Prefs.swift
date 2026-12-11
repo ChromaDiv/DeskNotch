@@ -10,11 +10,11 @@ enum NotchShape: String, CaseIterable, Identifiable {
 
 /// What the notch is made of.
 enum Theme: String, CaseIterable, Identifiable {
-    case black, white, frostedDark, frostedLight, glassDark, glassLight
+    case black, white, frostedDark, frostedLight, glassDark, glassLight, glow, nebula, pearl
     var id: String { rawValue }
     var title: String {
         ["black": "Black", "white": "White", "frostedDark": "Frosted Dark", "frostedLight": "Frosted Light",
-         "glassDark": "Glass Dark", "glassLight": "Glass Light"][rawValue]!
+         "glassDark": "Glass Dark", "glassLight": "Glass Light", "glow": "Glow", "nebula": "Nebula", "pearl": "Pearl"][rawValue]!
     }
     var detail: String {
         switch self {
@@ -24,9 +24,14 @@ enum Theme: String, CaseIterable, Identifiable {
         case .frostedLight: "The light version of the frosted look."
         case .glassDark: "Polished Liquid Glass, tinted dark, as in macOS."
         case .glassLight: "Polished Liquid Glass, clear and light, as in macOS."
+        case .glow: "Dark glass with a living rainbow edge that flows around it, like the new Siri."
+        case .nebula: "A deep-space colour field that slowly drifts behind everything."
+        case .pearl: "Light, with an iridescent sheen that shifts like mother-of-pearl."
         }
     }
-    var isLight: Bool { self == .white || self == .frostedLight || self == .glassLight }
+    var isLight: Bool { self == .white || self == .frostedLight || self == .glassLight || self == .pearl }
+    /// Themes that move; they only animate while the notch is open.
+    var animated: Bool { self == .glow || self == .nebula || self == .pearl }
 }
 
 /// The shape and theme together, for the views that need both.

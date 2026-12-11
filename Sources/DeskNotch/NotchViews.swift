@@ -154,6 +154,94 @@ struct ThemeFill: View {
             .environment(\.colorScheme, light ? .light : .dark)
             .overlay(outline.stroke(LinearGradient(colors: [.white.opacity(light ? 0.8 : 0.32), .white.opacity(light ? 0.25 : 0.06)],
                                                    startPoint: .top, endPoint: .bottom), lineWidth: 0.75))
+        case .glow, .nebula, .pearl:
+            // Moves only while open (raised); closed it's a still frame, so it costs nothing at rest.
+            // Slow drifts need few frames; the Glow rim moves faster so it gets more.
+            TimelineView(.animation(minimumInterval: theme == .glow ? 1 / 24 : 1 / 12, paused: !raised)) { ctx in
+                let t = ctx.date.timeIntervalSinceReferenceDate
+                switch theme {
+                case .glow: GlowSurface(outline: outline, t: t, raised: raised)
+                case .nebula: NebulaSurface(outline: outline, t: t)
+                default: PearlSurface(outline: outline, t: t)
+                }
+            }
+        }
+    }
+}
+
+/// Dark glass with a flowing rainbow rim that glows inward and out.
+struct GlowSurface: View {
+    var outline: NotchOutline
+    var t: Double
+    var raised: Bool
+    static let colors: [Color] = [Color(red: 0.18, green: 0.48, blue: 1), Color(red: 0.69, green: 0.3, blue: 1), Color(red: 1, green: 0.31, blue: 0.64),
+                                  Color(red: 1, green: 0.54, blue: 0.24), Color(red: 0.36, green: 0.9, blue: 1), Color(red: 0.18, green: 0.48, blue: 1)]
+
+    var body: some View {
+        let rim = AngularGradient(colors: Self.colors, center: .center, angle: .degrees(t * 50))
+        ZStack {
+            if #available(macOS 26.0, *) {
+                Color.clear.glassEffect(.regular.tint(.black.opacity(0.55)), in: outline)
+            } else {
+                outline.fill(.ultraThinMaterial).overlay(outline.fill(.black.opacity(0.6)))
+            }
+            // The inner glow and the rim, drawn on the GPU in one pass so the moving blur stays cheap.
+            ZStack {
+                outline.stroke(rim, lineWidth: raised ? 18 : 10).blur(radius: raised ? 12 : 7).opacity(0.75)
+                outline.stroke(rim, lineWidth: raised ? 2.5 : 1.5)
+            }
+            .clipShape(outline)
+            .drawingGroup()
+        }
+        .environment(\.colorScheme, .dark)
+    }
+}
+
+/// Slow-moving violet, indigo and teal, like a nebula, darkened enough for white text.
+struct NebulaSurface: View {
+    var outline: NotchOutline
+    var t: Double
+
+    var body: some View {
+        let a = sin(t * 0.35) * 0.18, b = cos(t * 0.27) * 0.18
+        ZStack {
+            if #available(macOS 15.0, *) {
+                MeshGradient(width: 3, height: 3, points: [
+                    [0, 0], [0.5, 0], [1, 0],
+                    [0, 0.5], [Float(0.5 + a), Float(0.5 + b)], [1, 0.5],
+                    [0, 1], [0.5, 1], [1, 1]
+                ], colors: [
+                    Color(red: 0.1, green: 0.05, blue: 0.25), Color(red: 0.32, green: 0.1, blue: 0.5), Color(red: 0.05, green: 0.12, blue: 0.3),
+                    Color(red: 0.05, green: 0.3, blue: 0.4), Color(red: 0.45, green: 0.15, blue: 0.55), Color(red: 0.12, green: 0.08, blue: 0.35),
+                    Color(red: 0.04, green: 0.06, blue: 0.18), Color(red: 0.1, green: 0.25, blue: 0.45), Color(red: 0.2, green: 0.06, blue: 0.3)
+                ])
+                .clipShape(outline)
+                .drawingGroup()
+            } else {
+                outline.fill(LinearGradient(colors: [Color(red: 0.2, green: 0.08, blue: 0.4), Color(red: 0.05, green: 0.25, blue: 0.4)],
+                                            startPoint: .topLeading, endPoint: .bottomTrailing))
+            }
+            outline.fill(.black.opacity(0.3))
+            outline.stroke(.white.opacity(0.12), lineWidth: 0.75)
+        }
+    }
+}
+
+/// Near-white with a pastel, mother-of-pearl sheen that turns slowly.
+struct PearlSurface: View {
+    var outline: NotchOutline
+    var t: Double
+
+    var body: some View {
+        ZStack {
+            outline.fill(Color(white: 0.97))
+            outline.fill(AngularGradient(colors: [Color(red: 1, green: 0.8, blue: 0.86), Color(red: 0.82, green: 0.8, blue: 1), Color(red: 0.75, green: 0.95, blue: 0.9),
+                                                  Color(red: 1, green: 0.9, blue: 0.78), Color(red: 1, green: 0.8, blue: 0.86)],
+                                         center: UnitPoint(x: 0.5 + sin(t * 0.3) * 0.2, y: 0.5), angle: .degrees(t * 12)))
+                .opacity(0.4)
+            // A glossy band across the top.
+            outline.fill(LinearGradient(colors: [.white.opacity(0.7), .clear], startPoint: .top, endPoint: .center))
+            outline.stroke(LinearGradient(colors: [.white, Color(white: 0.85)], startPoint: .top, endPoint: .bottom), lineWidth: 0.75)
         }
     }
 }
@@ -358,23 +446,53 @@ func clock(_ seconds: Double) -> String {
 
 /// A lively level meter for the closed notch. Real levels would need permission to record the Mac's audio,
 /// so it moves to an organic rhythm while music plays and settles when paused.
-struct Bars: View {
+/// A lively level meter for the closed notch. The bars are animated by Core Animation in the window server, so
+/// a song playing costs the app nothing between track changes (a SwiftUI timeline here redrew the pill 30 times
+/// a second).
+struct Bars: NSViewRepresentable {
     var playing: Bool
     var color: Color
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: !playing)) { ctx in
-            let t = ctx.date.timeIntervalSinceReferenceDate
-            HStack(alignment: .center, spacing: 2.5) {
-                ForEach(0..<4, id: \.self) { i in
-                    let phase = Double(i) * 1.7
-                    let h = playing ? 0.3 + 0.7 * abs(sin(t * (3.1 + Double(i) * 0.9) + phase) * cos(t * 1.3 + phase)) : 0.22
-                    Capsule().fill(color.gradient).frame(width: 3, height: 14 * h)
+
+    final class Meter: NSView {
+        let bars = (0..<4).map { _ in CALayer() }
+        override init(frame: NSRect) {
+            super.init(frame: frame)
+            wantsLayer = true
+            for b in bars { b.cornerRadius = 1.5; b.anchorPoint = CGPoint(x: 0.5, y: 0.5); layer?.addSublayer(b) }
+        }
+        required init?(coder: NSCoder) { nil }
+        override func layout() {
+            super.layout()
+            for (i, b) in bars.enumerated() {
+                b.bounds = CGRect(x: 0, y: 0, width: 3, height: bounds.height)
+                b.position = CGPoint(x: 1.5 + CGFloat(i) * 5.5, y: bounds.midY)
+            }
+        }
+        func update(playing: Bool, color: CGColor) {
+            CATransaction.begin(); CATransaction.setDisableActions(true)
+            for (i, b) in bars.enumerated() {
+                b.backgroundColor = color
+                if playing {
+                    guard b.animation(forKey: "level") == nil else { continue }
+                    let a = CAKeyframeAnimation(keyPath: "transform.scale.y")
+                    // Each bar has its own rhythm, so together they never look like a loop.
+                    let pattern: [[Double]] = [[0.35, 1, 0.5, 0.85, 0.3], [0.8, 0.4, 1, 0.55, 0.9], [0.5, 0.9, 0.35, 1, 0.6], [0.9, 0.5, 0.75, 0.3, 1]]
+                    a.values = (pattern[i] + [pattern[i][0]]).map { NSNumber(value: $0) }
+                    a.duration = [1.1, 0.9, 1.3, 1.0][i]
+                    a.repeatCount = .infinity
+                    a.calculationMode = .cubic
+                    b.add(a, forKey: "level")
+                } else {
+                    b.removeAnimation(forKey: "level")
+                    b.transform = CATransform3DMakeScale(1, 0.22, 1)
                 }
             }
-            .frame(maxHeight: .infinity)
-            .animation(.easeOut(duration: 0.12), value: playing)
+            CATransaction.commit()
         }
     }
+
+    func makeNSView(context: Context) -> Meter { Meter() }
+    func updateNSView(_ v: Meter, context: Context) { v.update(playing: playing, color: NSColor(color).cgColor) }
 }
 
 struct Artwork: View {
