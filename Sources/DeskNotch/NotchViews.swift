@@ -62,7 +62,7 @@ struct NotchRoot: View {
                 if m.expanded {
                     OpenNotch(close: close, ns: ns)
                         .transition(.asymmetric(
-                            insertion: AnyTransition.depth(blur: 10, scale: 0.9).animation(.timingCurve(0.5, 0, 0.75, 0.7, duration: 0.3).delay(0.05)),
+                            insertion: AnyTransition.depth(blur: 8, scale: 0.92).animation(.spring(response: 0.3, dampingFraction: 0.82).delay(0.05)),
                             removal: AnyTransition.depth(blur: 6, scale: 0.94).animation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.12))))
                 } else {
                     ClosedNotch(ns: ns)
@@ -95,7 +95,7 @@ struct NotchRoot: View {
         .animation(Motion.page, value: m.tab)
         .animation(.spring(response: 0.42, dampingFraction: 0.8), value: prefs.width)
         .animation(Motion.page, value: m.bodyHeight)
-        .animation(.spring(response: 0.38, dampingFraction: 0.78), value: m.closedSize)
+        .animation(.spring(response: 0.38, dampingFraction: 0.78), value: m.earWidth)
         .animation(.snappy, value: m.dropTargeted)
         .onChange(of: m.music.track) { _, t in m.lyrics.load(t) }
         .onAppear { m.lyrics.load(m.music.track) }

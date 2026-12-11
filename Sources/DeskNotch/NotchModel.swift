@@ -34,10 +34,11 @@ enum Tab: String, CaseIterable, Identifiable {
     }
 }
 
-/// The app's motion, in one place. Opening gathers itself and arrives quickly (ease in); closing leaves at
-/// once and lands softly (ease out); pages glide.
+/// The app's motion, in one place. The pill answers your pointer at once (a springy swell, like a press),
+/// then opens with a quick spring; closing leaves at once and lands softly (ease out); pages glide.
 enum Motion {
-    static let open = Animation.timingCurve(0.55, 0.05, 0.7, 0.6, duration: 0.34)
+    static let touch = Animation.spring(response: 0.2, dampingFraction: 0.52)
+    static let open = Animation.spring(response: 0.34, dampingFraction: 0.76)
     static let close = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.36)
     static let page = Animation.spring(response: 0.42, dampingFraction: 0.84)
     static let settle = Animation.spring(response: 0.32, dampingFraction: 0.62)
@@ -64,6 +65,8 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
 
 @Observable final class NotchModel {
     var expanded = false
+    /// The pointer has just reached the closed pill: it swells a little, as if pressed, before opening.
+    var touched = false
     var tab: Tab = .home
     /// +1 when moving to a later page, -1 to an earlier one: pages slide in from that side.
     var direction: CGFloat = 1
@@ -146,7 +149,9 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
 
     var privacyDot: Bool { Prefs.shared.privacyDots && (privacy.camera || privacy.mic) }
 
-    var closedSize: CGSize { CGSize(width: closedBase + earWidth * 2, height: notch.height) }
+    var closedSize: CGSize {
+        CGSize(width: closedBase + earWidth * 2 + (touched ? 14 : 0), height: notch.height + (touched ? 4 : 0))
+    }
 
     /// Each page is as tall as what's on it: Home without lyrics, a short clipboard, an empty Ask and a single
     /// row of shelf files all take less room, and grow as they fill.

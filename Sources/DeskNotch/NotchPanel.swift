@@ -168,11 +168,16 @@ final class NotchController {
             let target = dragging ? closedRect.insetBy(dx: -70, dy: -40) : closedRect
             if target.contains(p) {
                 if openWork == nil {
+                    touch(true)
                     let w = DispatchWorkItem { [weak self] in self?.open(self?.dragging == true ? .shelf : nil) }
                     openWork = w
-                    DispatchQueue.main.asyncAfter(deadline: .now() + (dragging ? 0 : prefs.openDelay), execute: w)
+                    // Long enough for the swell to register, short enough to feel instant.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + (dragging ? 0 : max(prefs.openDelay, 0.09)), execute: w)
                 }
-            } else { openWork?.cancel(); openWork = nil }
+            } else if openWork != nil {
+                openWork?.cancel(); openWork = nil
+                touch(false)
+            }
         } else {
             let keep = panel.isKeyWindow || model.ask.streaming || dragging || holdUntil > Date()
             if openRect.contains(p) || keep { closeWork?.cancel(); closeWork = nil }
@@ -184,15 +189,22 @@ final class NotchController {
         }
     }
 
+    private func touch(_ on: Bool) {
+        guard model.touched != on else { return }
+        if on && prefs.haptics { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
+        withAnimation(on ? Motion.touch : Motion.close) { model.touched = on }
+    }
+
     func open(_ tab: Tab? = nil) {
         openWork = nil
         closeWork?.cancel(); closeWork = nil
         guard !model.expanded || tab != nil else { return }
         panel.ignoresMouseEvents = false
-        if prefs.haptics && !model.expanded { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
+        if prefs.haptics && !model.expanded && !model.touched { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
         withAnimation(Motion.open) {
             if let tab { model.tab = tab }
             model.expanded = true
+            model.touched = false
         }
     }
 
