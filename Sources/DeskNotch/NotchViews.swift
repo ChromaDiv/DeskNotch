@@ -62,11 +62,11 @@ struct NotchRoot: View {
                 if m.expanded {
                     OpenNotch(close: close, ns: ns)
                         .transition(.asymmetric(
-                            insertion: AnyTransition.depth(blur: 10, scale: 0.92).animation(.spring(response: 0.42, dampingFraction: 0.86).delay(0.06)),
-                            removal: AnyTransition.depth(blur: 6, scale: 0.96).animation(.easeIn(duration: 0.12))))
+                            insertion: AnyTransition.depth(blur: 10, scale: 0.9).animation(.spring(response: 0.38, dampingFraction: 0.8).delay(0.04)),
+                            removal: AnyTransition.depth(blur: 6, scale: 0.94).animation(.easeIn(duration: 0.08))))
                 } else {
                     ClosedNotch(ns: ns)
-                        .transition(.asymmetric(insertion: AnyTransition.depth(blur: 4, scale: 0.9).animation(.easeOut(duration: 0.22).delay(0.08)),
+                        .transition(.asymmetric(insertion: AnyTransition.depth(blur: 4, scale: 0.85).animation(.spring(response: 0.3, dampingFraction: 0.7).delay(0.06)),
                                                 removal: AnyTransition.opacity.animation(.easeIn(duration: 0.08))))
                 }
             }

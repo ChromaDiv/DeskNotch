@@ -37,8 +37,8 @@ enum Tab: String, CaseIterable, Identifiable {
 /// The app's motion, in one place. Opening overshoots a touch and settles, like something with a little weight;
 /// closing is quicker and doesn't bounce (things should leave faster than they arrive); pages glide.
 enum Motion {
-    static let open = Animation.spring(response: 0.48, dampingFraction: 0.72)
-    static let close = Animation.spring(response: 0.3, dampingFraction: 1)
+    static let open = Animation.spring(response: 0.44, dampingFraction: 0.7)
+    static let close = Animation.spring(response: 0.24, dampingFraction: 0.9)
     static let page = Animation.spring(response: 0.42, dampingFraction: 0.84)
     static let settle = Animation.spring(response: 0.32, dampingFraction: 0.62)
 }

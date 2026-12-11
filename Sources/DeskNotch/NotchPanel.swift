@@ -179,7 +179,7 @@ final class NotchController {
             else if closeWork == nil {
                 let w = DispatchWorkItem { [weak self] in self?.close() }
                 closeWork = w
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.28, execute: w)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: w) // a moment of grace for a pointer that slips out
             }
         }
     }
