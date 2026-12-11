@@ -159,14 +159,13 @@ struct ThemeFill: View {
             .overlay(outline.stroke(LinearGradient(colors: [.white.opacity(light ? 0.8 : 0.32), .white.opacity(light ? 0.25 : 0.06)],
                                                    startPoint: .top, endPoint: .bottom), lineWidth: 0.75))
         case .glow, .nebula, .pearl, .vinyl, .ember, .lagoon, .gold, .titanium:
-            // Moves only while open (raised); closed it's a still frame, so it costs nothing at rest.
-            // Slow drifts need few frames; the Glow rim moves faster so it gets more.
-            TimelineView(.animation(minimumInterval: theme == .glow ? 1 / 24 : 1 / 12, paused: !raised)) { ctx in
-                let t = ctx.date.timeIntervalSinceReferenceDate
+            // Still, not animated: each theme is drawn at one fixed moment of its design.
+            let t = 2.0
+            Group {
                 switch theme {
                 case .glow: GlowSurface(outline: outline, t: t, raised: raised)
                 case .nebula: NebulaSurface(outline: outline, t: t)
-                case .vinyl: VinylSurface(outline: outline, t: t, spinning: raised && spinning)
+                case .vinyl: VinylSurface(outline: outline, t: t, spinning: false)
                 case .ember: EmberSurface(outline: outline, t: t)
                 case .lagoon: LagoonSurface(outline: outline, t: t)
                 case .gold: GoldSurface(outline: outline, t: t)

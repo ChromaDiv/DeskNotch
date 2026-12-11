@@ -135,6 +135,7 @@ final class NotchController {
         DistributedNotificationCenter.default().addObserver(forName: Notification.Name("com.mymaclab.desknotch.open"), object: nil, queue: .main) { [weak self] n in
             switch n.object as? String {
             case "hold": self?.holdUntil = Date().addingTimeInterval(8)
+            case "settings": AppDelegate.shared.showSettings()
             case "next": self?.model.page(1)
             case "previous": self?.model.page(-1)
             case let name?: if let t = Tab(rawValue: name) { self?.open(t) }

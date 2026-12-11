@@ -23,6 +23,8 @@ struct SettingsView: View {
 struct GeneralSettings: View {
     @Environment(Prefs.self) private var prefs
     @Local private var login = SMAppService.mainApp.status == .enabled
+    /// The rest of the themes; open from the start if one of them is the current theme.
+    @Local private var moreThemes = !Theme.main.contains(Prefs.shared.theme)
 
     var body: some View {
         @Bindable var prefs = prefs
@@ -31,11 +33,14 @@ struct GeneralSettings: View {
                 Picker("Shape", selection: $prefs.shape) { ForEach(NotchShape.allCases) { Text($0.title).tag($0) } }
                     .pickerStyle(.segmented)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
-                    ForEach(Theme.allCases) { t in
+                    ForEach(moreThemes ? Theme.allCases : Theme.main) { t in
                         ThemeCard(theme: t, shape: prefs.shape, selected: prefs.theme == t) { withAnimation(.spring(response: 0.35)) { prefs.theme = t } }
                     }
                 }
                 .padding(.vertical, 4)
+                Button(moreThemes ? "Show fewer" : "Show more") { withAnimation(.snappy) { moreThemes.toggle() } }
+                    .buttonStyle(.link)
+                    .frame(maxWidth: .infinity)
                 Picker("Pill width", selection: $prefs.width) {
                     Text("Small").tag(NotchWidth.compact); Text("Medium").tag(NotchWidth.medium); Text("Large").tag(NotchWidth.large)
                 }

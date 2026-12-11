@@ -10,7 +10,7 @@ enum NotchShape: String, CaseIterable, Identifiable {
 
 /// What the notch is made of.
 enum Theme: String, CaseIterable, Identifiable {
-    case black, gold, frostedDark, titanium, glassDark, glassLight, glow, nebula, pearl, vinyl, ember, lagoon
+    case black, pearl, glassDark, glassLight, frostedDark, glow, gold, titanium, nebula, vinyl, ember, lagoon
     var id: String { rawValue }
     var title: String {
         ["black": "Black", "gold": "Gold", "titanium": "Titanium", "vinyl": "Vinyl", "ember": "Ember", "lagoon": "Lagoon", "frostedDark": "Frosted Dark",
@@ -33,8 +33,8 @@ enum Theme: String, CaseIterable, Identifiable {
         }
     }
     var isLight: Bool { self == .glassLight || self == .pearl }
-    /// Themes that move; they only animate while the notch is open.
-    var animated: Bool { [.glow, .nebula, .pearl, .vinyl, .ember, .lagoon, .gold, .titanium].contains(self) }
+    /// The first six, shown before "Show more" in Settings.
+    static let main: [Theme] = [.black, .pearl, .glassDark, .glassLight, .frostedDark, .glow]
 }
 
 /// The shape and theme together, for the views that need both.
