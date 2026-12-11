@@ -319,8 +319,8 @@ struct OpenNotch: View {
             .offset(x: m.bounce)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .padding(.bottom, 18)
+            .padding(.top, 16)
+            .padding(.bottom, 16)
         }
     }
 

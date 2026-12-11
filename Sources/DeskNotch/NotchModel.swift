@@ -22,7 +22,7 @@ enum Tab: String, CaseIterable, Identifiable {
         case .shelf: 150
         case .clipboard: 236
         case .ask: 250
-        case .focus: 172
+        case .focus: 148
         }
     }
 }
@@ -88,8 +88,8 @@ struct Toast: Equatable { var text: String; var icon: String }
     /// row of shelf files all take less room, and grow as they fill.
     var bodyHeight: CGFloat {
         switch tab {
-        case .home: return lyrics.lines.isEmpty || !Prefs.shared.showLyrics ? 146 : 178
-        case .clipboard: return min(240, 92 + CGFloat(max(2, min(clipboard.clips.count, 5))) * 34)
+        case .home: return lyrics.lines.isEmpty || !Prefs.shared.showLyrics ? 128 : 162
+        case .clipboard: return min(232, 82 + CGFloat(max(2, min(clipboard.clips.count, 5))) * 34)
         case .ask: return ask.messages.isEmpty && ask.error == nil ? 142 : 250
         case .shelf: return shelf.items.count > 6 ? 250 : 150
         default: return tab.bodyHeight
