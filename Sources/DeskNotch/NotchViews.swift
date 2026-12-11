@@ -305,18 +305,20 @@ struct LagoonSurface: View {
         ZStack {
             outline.fill(LinearGradient(colors: [Color(red: 0.02, green: 0.3, blue: 0.34), Color(red: 0.01, green: 0.16, blue: 0.22)],
                                         startPoint: .top, endPoint: .bottom))
-            ZStack {
-                ForEach(0..<4, id: \.self) { i in
-                    let d = Double(i)
-                    Ellipse()
-                        .fill(Color(red: 0.45, green: 0.95, blue: 0.88).opacity(0.22))
-                        .frame(width: 200, height: 70)
-                        .rotationEffect(.degrees(20 * sin(t * 0.2 + d)))
-                        .offset(x: 260 * sin(t * (0.11 + d * 0.03) + d * 1.7), y: 40 * cos(t * (0.17 + d * 0.02) + d))
+            // An overlay, so the fixed-size patches never make the notch taller than its shape.
+            Color.clear.overlay {
+                ZStack {
+                    ForEach(0..<4, id: \.self) { i in
+                        let d = Double(i)
+                        Ellipse()
+                            .fill(Color(red: 0.45, green: 0.95, blue: 0.88).opacity(0.22))
+                            .frame(width: 200, height: 70)
+                            .rotationEffect(.degrees(20 * sin(t * 0.2 + d)))
+                            .offset(x: 260 * sin(t * (0.11 + d * 0.03) + d * 1.7), y: 40 * cos(t * (0.17 + d * 0.02) + d))
+                    }
                 }
+                .blur(radius: 26)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity) // fill the notch, or the GPU pass crops to one ripple
-            .blur(radius: 26)
             .drawingGroup()
             .clipShape(outline)
             outline.stroke(LinearGradient(colors: [Color(red: 0.6, green: 1, blue: 0.95).opacity(0.45), .white.opacity(0.06)], startPoint: .top, endPoint: .bottom), lineWidth: 0.8)
