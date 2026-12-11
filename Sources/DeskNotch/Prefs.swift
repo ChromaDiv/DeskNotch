@@ -24,7 +24,7 @@ enum Theme: String, CaseIterable, Identifiable {
         case .frostedDark: "Thick frosted blur with a hint of your accent colour, Android-style."
         case .glassDark: "Polished Liquid Glass, tinted dark, as in macOS."
         case .glassLight: "Polished Liquid Glass, clear and light, as in macOS."
-        case .twilight: "Black with a faint glow of your accent colour that slowly grows and fades."
+        case .twilight: "Black, with a small glow of your accent colour in the top-right corner that slowly grows and fades."
         case .nebula: "A deep-space colour field that slowly drifts behind everything."
         case .pearl: "Light, with an iridescent sheen that shifts like mother-of-pearl."
         case .vinyl: "A black record: fine grooves behind the artwork, with a sheen that turns while music plays."
