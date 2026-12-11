@@ -16,5 +16,11 @@
 	<key>NSAppleEventsUsageDescription</key><string>DeskNotch shows the song playing in Music or Spotify and lets you play, pause and skip from the notch.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key><string>DeskNotch shows your next events in the notch. Nothing leaves your Mac.</string>
 	<key>NSCalendarsUsageDescription</key><string>DeskNotch shows your next events in the notch. Nothing leaves your Mac.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key><string>DeskNotch shows in the notch when your AirPods or other Bluetooth devices connect.</string>
+	<key>NSCameraUsageDescription</key><string>DeskNotch's Mirror page shows your camera so you can check how you look before a call. Nothing is recorded.</string>
+	<key>NSRemindersFullAccessUsageDescription</key><string>DeskNotch lists today's reminders so you can tick them off from the notch.</string>
+	<key>NSRemindersUsageDescription</key><string>DeskNotch lists today's reminders so you can tick them off from the notch.</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>DeskNotch shows the progress of downloads in the notch.</string>
+	<key>NSDesktopFolderUsageDescription</key><string>DeskNotch puts new screenshots on its Shelf, ready to drag into a chat.</string>
 </dict>
 </plist>

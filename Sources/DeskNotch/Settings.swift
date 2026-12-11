@@ -13,6 +13,7 @@ struct SettingsView: View {
             AISettings().tabItem { Label("Ask", systemImage: "sparkles") }.tag("ai")
             WeatherSettings().tabItem { Label("City", systemImage: "cloud.sun") }.tag("weather")
             TodaySettings().tabItem { Label("Today", systemImage: "sun.horizon") }.tag("today")
+            LiveSettings().tabItem { Label("Live", systemImage: "dot.radiowaves.left.and.right") }.tag("live")
             AboutView().tabItem { Label("About", systemImage: "info.circle") }.tag("about")
         }
         .frame(width: 580, height: 620)
@@ -232,6 +233,52 @@ struct WeatherSettings: View {
         guard !q.isEmpty else { return }
         searching = true
         Task { let r = await WeatherService.search(q); await MainActor.run { results = r; searching = false } }
+    }
+}
+
+struct LiveSettings: View {
+    @Environment(Prefs.self) private var prefs
+    @Local private var trusted = AXIsProcessTrusted()
+
+    var body: some View {
+        @Bindable var prefs = prefs
+        Form {
+            Section {
+                Toggle("Show volume and brightness in the notch", isOn: $prefs.levelHUD)
+                Toggle("Hide the Mac's own volume and brightness box", isOn: $prefs.replaceHUD)
+                    .disabled(!prefs.levelHUD)
+                if prefs.replaceHUD && !trusted {
+                    HStack {
+                        Text("Needs Accessibility, so DeskNotch can handle the volume and brightness keys.").font(.callout).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Allow…") {
+                            AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
+                        }
+                    }
+                }
+                Toggle("Click when the volume changes", isOn: $prefs.volumeClick).disabled(!prefs.replaceHUD)
+            } header: { Text("Volume and brightness") } footer: {
+                Text("Hold ⌥⇧ while pressing a key for finer steps.").foregroundStyle(.secondary)
+            }
+            Section("Live in the notch") {
+                Toggle("Downloads, with progress, then onto the Shelf", isOn: $prefs.downloads)
+                Toggle("New screenshots onto the Shelf", isOn: $prefs.screenshots)
+                Toggle("Count down to meetings, with a Join button", isOn: $prefs.meetingPill)
+                Toggle("Dots while an app uses the camera or microphone", isOn: $prefs.privacyDots)
+                Toggle("Caps Lock on and off", isOn: $prefs.capsLockAlert)
+                Toggle("AirPods and other Bluetooth devices connecting", isOn: $prefs.bluetoothAlert)
+            }
+        }
+        .formStyle(.grouped)
+        .onChange(of: prefs.replaceHUD) { AppDelegate.shared.controller.applyLive() }
+        .onChange(of: prefs.downloads) { AppDelegate.shared.controller.applyLive() }
+        .onChange(of: prefs.screenshots) { AppDelegate.shared.controller.applyLive() }
+        .onChange(of: prefs.bluetoothAlert) { AppDelegate.shared.controller.applyLive() }
+        // Accessibility is granted in System Settings; notice when it is.
+        .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
+            let t = AXIsProcessTrusted()
+            if t != trusted { trusted = t; AppDelegate.shared.controller.applyLive() }
+        }
     }
 }
 

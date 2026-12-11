@@ -13,6 +13,7 @@ import Vision
         let end: Date
         let allDay: Bool
         let color: Color
+        var link: URL? = nil
     }
     private(set) var events: [Event] = []
     /// Days of the shown month that have something on them.
@@ -35,7 +36,16 @@ import Vision
     }
 
     /// Mentions each event once, a few minutes before it starts.
+    /// Updated every 20 seconds so "starting soon" re-evaluates.
+    private(set) var now = Date()
+
+    /// The meeting about to start (10 minutes before) or just started (5 minutes after).
+    var soon: Event? {
+        events.first { !$0.allDay && $0.start.timeIntervalSince(now) <= 600 && now.timeIntervalSince($0.start) <= 300 }
+    }
+
     private func remind() {
+        now = Date()
         let lead = Double(Prefs.shared.eventAlert) * 60
         guard allowed, lead > 0 else { return }
         let now = Date()
@@ -80,7 +90,7 @@ import Vision
             .sorted { $0.startDate < $1.startDate }
             .prefix(8)
             .map { Event(id: $0.eventIdentifier ?? UUID().uuidString, title: $0.title ?? "Event", start: $0.startDate, end: $0.endDate,
-                         allDay: $0.isAllDay, color: Color(nsColor: $0.calendar.color ?? .systemBlue)) }
+                         allDay: $0.isAllDay, color: Color(nsColor: $0.calendar.color ?? .systemBlue), link: Event.meetingLink($0)) }
         if found != events { withAnimation(.smooth) { events = Array(found) } }
         loadMonth()
     }

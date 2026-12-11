@@ -23,6 +23,9 @@ func selfTest() {
     precondition(LyricsService.splitArtists("Garvit - Priyansh, Jonita Gandhi & Aniket Shukla") == ["garvit", "priyansh", "jonita gandhi", "aniket shukla"])
     let est = LyricsService.parse(LyricsService.estimate("One\n\nTwo two", duration: 100))
     precondition(est.count == 2 && abs(est[0].time - 8) < 0.01 && est[1].time > est[0].time)
+    precondition(DownloadsWatcher.finalName("movie.mp4.crdownload") == "movie.mp4" && DownloadsWatcher.finalName("a.zip.download") == "a.zip"
+                 && DownloadsWatcher.finalName("Unconfirmed 123.crdownload") == nil && DownloadsWatcher.finalName("photo.png") == nil)
+    precondition(clock(3725) == "1:02:05" && clock(65) == "1:05")
     let day = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 12))!
     let pt = PrayerService.parse(["Fajr": "05:34", "Sunrise": "07:03", "Dhuhr": "12:01 (PKT)", "Asr": "15:22", "Maghrib": "17:00", "Isha": "18:29"], on: day)
     precondition(pt.map(\.name) == PrayerService.names && Calendar.current.component(.hour, from: pt[3].date) == 15 && Calendar.current.component(.minute, from: pt[2].date) == 1)

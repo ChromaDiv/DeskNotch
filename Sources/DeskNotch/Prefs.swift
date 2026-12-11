@@ -95,13 +95,23 @@ enum Provider: String, CaseIterable, Identifiable {
     /// Minutes before an event to mention it in the notch; 0 turns it off.
     var eventAlert: Int { didSet { d.set(eventAlert, forKey: "eventAlert") } }
     var chargingAlert: Bool { didSet { d.set(chargingAlert, forKey: "chargingAlert") } }
+    var levelHUD: Bool { didSet { d.set(levelHUD, forKey: "levelHUD") } }
+    var replaceHUD: Bool { didSet { d.set(replaceHUD, forKey: "replaceHUD") } }
+    var volumeClick: Bool { didSet { d.set(volumeClick, forKey: "volumeClick") } }
+    var downloads: Bool { didSet { d.set(downloads, forKey: "downloads") } }
+    var screenshots: Bool { didSet { d.set(screenshots, forKey: "screenshots") } }
+    var privacyDots: Bool { didSet { d.set(privacyDots, forKey: "privacyDots") } }
+    var capsLockAlert: Bool { didSet { d.set(capsLockAlert, forKey: "capsLockAlert") } }
+    var bluetoothAlert: Bool { didSet { d.set(bluetoothAlert, forKey: "bluetoothAlert") } }
+    var meetingPill: Bool { didSet { d.set(meetingPill, forKey: "meetingPill") } }
 
     private init() {
         d.register(defaults: ["style": "classic", "accent": "sky", "openDelay": 0.04, "haptics": true, "showLyrics": true,
                               "provider": "claude", "claudeModel": "claude-opus-5-5", "geminiModel": "gemini-flash-latest",
                               "translateTo": "English", "city": "", "lat": 0.0, "lon": 0.0, "clipLimit": 100,
                               "focusMinutes": 25, "breakMinutes": 5, "width": "compact", "leftWidget": "none", "rightWidget": "none",
-                              "prayers": true, "prayerMethod": 1, "hanafiAsr": true, "prayerAlerts": true, "waterGoal": 8, "waterEvery": 0, "eventAlert": 10, "chargingAlert": true])
+                              "prayers": true, "prayerMethod": 1, "hanafiAsr": true, "prayerAlerts": true, "waterGoal": 8, "waterEvery": 0, "eventAlert": 10, "chargingAlert": true,
+                              "levelHUD": true, "replaceHUD": false, "volumeClick": false, "downloads": true, "screenshots": true, "privacyDots": true, "capsLockAlert": true, "bluetoothAlert": true, "meetingPill": true])
         style = NotchStyle(rawValue: d.string(forKey: "style")!) ?? .classic
         accent = Accent(rawValue: d.string(forKey: "accent")!) ?? .sky
         openDelay = d.double(forKey: "openDelay")
@@ -128,6 +138,15 @@ enum Provider: String, CaseIterable, Identifiable {
         waterEvery = d.integer(forKey: "waterEvery")
         eventAlert = d.integer(forKey: "eventAlert")
         chargingAlert = d.bool(forKey: "chargingAlert")
+        levelHUD = d.bool(forKey: "levelHUD")
+        replaceHUD = d.bool(forKey: "replaceHUD")
+        volumeClick = d.bool(forKey: "volumeClick")
+        downloads = d.bool(forKey: "downloads")
+        screenshots = d.bool(forKey: "screenshots")
+        privacyDots = d.bool(forKey: "privacyDots")
+        capsLockAlert = d.bool(forKey: "capsLockAlert")
+        bluetoothAlert = d.bool(forKey: "bluetoothAlert")
+        meetingPill = d.bool(forKey: "meetingPill")
     }
 }
 

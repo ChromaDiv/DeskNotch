@@ -269,6 +269,11 @@ struct UpNext: View {
                             Text(e.title).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
                             Text(when(e)).font(.system(size: 11).monospacedDigit()).foregroundStyle(.primary.opacity(0.5))
                         }
+                        Spacer(minLength: 4)
+                        if let link = e.link {
+                            Button { NSWorkspace.shared.open(link) } label: { Label("Join", systemImage: "video.fill") }
+                                .buttonStyle(Chip()).help(link.host ?? "Join the call")
+                        }
                     }
                     .contentShape(Rectangle())
                     .onTapGesture { m.calendar.openCalendar() }
@@ -291,10 +296,11 @@ struct UpNext: View {
 
 /// A small rounded button for secondary actions.
 struct Chip: ButtonStyle {
+    var compact = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 12, weight: .semibold))
-            .padding(.horizontal, 11).padding(.vertical, 6)
+            .padding(.horizontal, compact ? 8 : 11).padding(.vertical, 6)
             .background(.primary.opacity(configuration.isPressed ? 0.2 : 0.1), in: Capsule())
             .scaleEffect(configuration.isPressed ? 0.95 : 1)
             .animation(.spring(response: 0.2, dampingFraction: 0.6), value: configuration.isPressed)

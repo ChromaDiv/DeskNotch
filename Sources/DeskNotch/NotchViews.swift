@@ -61,11 +61,13 @@ struct NotchRoot: View {
             ZStack {
                 if m.expanded {
                     OpenNotch(close: close, ns: ns)
-                        .transition(AnyTransition.asymmetric(insertion: AnyTransition(.blurReplace).animation(.easeOut(duration: 0.24).delay(0.05)),
-                                                           removal: AnyTransition.opacity.animation(.easeIn(duration: 0.1))))
+                        .transition(.asymmetric(
+                            insertion: AnyTransition.depth(blur: 10, scale: 0.92).animation(.spring(response: 0.42, dampingFraction: 0.86).delay(0.06)),
+                            removal: AnyTransition.depth(blur: 6, scale: 0.96).animation(.easeIn(duration: 0.12))))
                 } else {
                     ClosedNotch(ns: ns)
-                        .transition(.opacity.animation(.easeOut(duration: 0.18)))
+                        .transition(.asymmetric(insertion: AnyTransition.depth(blur: 4, scale: 0.9).animation(.easeOut(duration: 0.22).delay(0.08)),
+                                                removal: AnyTransition.opacity.animation(.easeIn(duration: 0.08))))
                 }
             }
             .frame(width: size.width, height: size.height)
@@ -90,9 +92,9 @@ struct NotchRoot: View {
             }
             return true
         }
-        .animation(.spring(response: 0.42, dampingFraction: 0.86), value: m.tab)
+        .animation(Motion.page, value: m.tab)
         .animation(.spring(response: 0.42, dampingFraction: 0.8), value: prefs.width)
-        .animation(.spring(response: 0.42, dampingFraction: 0.86), value: m.bodyHeight)
+        .animation(Motion.page, value: m.bodyHeight)
         .animation(.spring(response: 0.38, dampingFraction: 0.78), value: m.closedSize)
         .animation(.snappy, value: m.dropTargeted)
         .onChange(of: m.music.track) { _, t in m.lyrics.load(t) }
@@ -166,39 +168,114 @@ struct ClosedNotch: View {
         .frame(maxHeight: .infinity)
         .animation(.spring(response: 0.38, dampingFraction: 0.75), value: m.activity)
         .animation(.spring(response: 0.38, dampingFraction: 0.75), value: m.toast)
+        .animation(.snappy, value: m.privacyDot)
     }
 
     private var pop: AnyTransition { .scale(scale: 0.4).combined(with: .opacity) }
 
     @ViewBuilder private var left: some View {
         if let t = m.toast {
-            Image(systemName: t.icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(m.accent(prefs))
-                .symbolEffect(.bounce, value: t.text).transition(pop)
-        } else if m.activity == .music {
-            Artwork(image: m.music.artwork, size: 22, corner: 6).matchedGeometryEffect(id: "art", in: ns).transition(pop)
-        } else if m.activity == .timer {
-            Image(systemName: m.focus.phase == .focus ? "timer" : "cup.and.saucer.fill")
-                .font(.system(size: 14, weight: .semibold)).foregroundStyle(m.accent(prefs)).transition(pop)
+            if let img = t.image {
+                Image(nsImage: img).resizable().aspectRatio(contentMode: .fill).frame(width: 30, height: 20)
+                    .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous)).transition(pop)
+            } else {
+                Image(systemName: t.icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(m.accent(prefs))
+                    .symbolEffect(.bounce, value: t.text).transition(pop)
+            }
         } else {
-            WidgetView(widget: prefs.leftWidget).transition(pop)
+            switch m.activity {
+            case .level:
+                Image(systemName: m.level.icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(.primary)
+                    .contentTransition(.symbolEffect(.replace)).frame(width: 22).transition(pop)
+            case .music:
+                Artwork(image: m.music.artwork, size: 22, corner: 6).matchedGeometryEffect(id: "art", in: ns).transition(pop)
+            case .timer:
+                Image(systemName: m.focus.running ? (m.focus.phase == .focus ? "timer" : "cup.and.saucer.fill")
+                                  : m.clocks.timerRunning ? "hourglass" : "stopwatch.fill")
+                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(m.accent(prefs)).transition(pop)
+            case .meeting:
+                HStack(spacing: 5) {
+                    Circle().fill(m.calendar.soon?.color ?? m.accent(prefs)).frame(width: 7, height: 7)
+                    Image(systemName: m.calendar.soon?.link != nil ? "video.fill" : "calendar").font(.system(size: 12, weight: .semibold))
+                }
+                .transition(pop)
+            case .download:
+                Image(systemName: "arrow.down.circle.fill").font(.system(size: 15, weight: .semibold)).foregroundStyle(m.accent(prefs))
+                    .symbolEffect(.pulse, options: .repeating).transition(pop)
+            case .none:
+                WidgetView(widget: prefs.leftWidget).transition(pop)
+            }
         }
     }
 
     @ViewBuilder private var right: some View {
+        HStack(spacing: 5) {
+            rightContent
+            if m.privacyDot { PrivacyDots() }
+        }
+    }
+
+    @ViewBuilder private var rightContent: some View {
         if let t = m.toast {
             Text(t.text).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.8).transition(pop)
-        } else if m.activity == .music {
-            Bars(playing: m.music.playing, color: m.accent(prefs)).frame(width: 18, height: 14).transition(pop)
-        } else if m.activity == .timer {
-            TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                Text(clock(m.focus.remaining(at: ctx.date))).font(.system(size: 12, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(m.accent(prefs)).contentTransition(.numericText(countsDown: true))
-                    .animation(.snappy, value: Int(m.focus.remaining(at: ctx.date)))
-            }
-            .transition(pop)
         } else {
-            WidgetView(widget: prefs.rightWidget).transition(pop)
+            switch m.activity {
+            case .level:
+                GeometryReader { g in
+                    Capsule().fill(.primary.opacity(0.18))
+                        .overlay(alignment: .leading) {
+                            Capsule().fill(.primary).frame(width: g.size.width * (m.level.muted ? 0 : m.level.level))
+                        }
+                }
+                .frame(width: 40, height: 5)
+                .animation(.snappy(duration: 0.15), value: m.level.level)
+                .transition(pop)
+            case .music:
+                Bars(playing: m.music.playing, color: m.accent(prefs)).frame(width: 18, height: 14).transition(pop)
+            case .timer:
+                TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                    let v = m.focus.running ? m.focus.remaining(at: ctx.date)
+                        : m.clocks.timerRunning ? m.clocks.timerLeft(at: ctx.date) : m.clocks.elapsed(at: ctx.date).rounded(.down)
+                    Text(clock(v)).font(.system(size: 12, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(m.accent(prefs)).contentTransition(.numericText(countsDown: !m.clocks.stopwatchRunning || m.focus.running))
+                        .animation(.snappy, value: Int(v))
+                }
+                .transition(pop)
+            case .meeting:
+                TimelineView(.periodic(from: .now, by: 15)) { ctx in
+                    if let e = m.calendar.soon {
+                        let mins = Int((e.start.timeIntervalSince(ctx.date) / 60).rounded(.up))
+                        Text(mins > 0 ? "in \(mins)m" : "Now").font(.system(size: 12, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(mins > 0 ? Color.primary : m.accent(prefs))
+                            .help(e.title)
+                    }
+                }
+                .transition(pop)
+            case .download:
+                if let d = m.downloads.active.first {
+                    if let f = d.fraction {
+                        Text("\(Int(f * 100))%").font(.system(size: 12, weight: .semibold).monospacedDigit()).contentTransition(.numericText())
+                    } else {
+                        Text(ByteCountFormatter.string(fromByteCount: d.bytes, countStyle: .file)).font(.system(size: 11, weight: .semibold).monospacedDigit())
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                }
+            case .none:
+                WidgetView(widget: prefs.rightWidget).transition(pop)
+            }
         }
+    }
+}
+
+/// Green while an app uses the camera, orange while one uses the microphone, as macOS does.
+struct PrivacyDots: View {
+    @Environment(NotchModel.self) private var m
+    var body: some View {
+        HStack(spacing: 3) {
+            if m.privacy.camera { Circle().fill(Color.green).frame(width: 6, height: 6).help("An app is using the camera") }
+            if m.privacy.mic { Circle().fill(Color.orange).frame(width: 6, height: 6).help("An app is using the microphone") }
+        }
+        .transition(.scale.combined(with: .opacity))
     }
 }
 
@@ -266,7 +343,7 @@ struct WidgetView: View {
 
 func clock(_ seconds: Double) -> String {
     let s = Int(seconds.rounded(.up))
-    return String(format: "%d:%02d", s / 60, s % 60)
+    return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String(format: "%d:%02d", s / 60, s % 60)
 }
 
 /// A lively level meter for the closed notch. Real levels would need permission to record the Mac's audio,
@@ -336,12 +413,14 @@ struct OpenNotch: View {
                 case .clipboard: ClipboardView()
                 case .ask: AskView(close: close)
                 case .focus: FocusView()
+                case .tools: ToolsView()
+                case .mirror: MirrorView()
                 }
             }
             .id(m.tab)
-            .transition(.asymmetric(insertion: .offset(x: 46 * m.direction).combined(with: .opacity),
-                                    removal: .offset(x: -46 * m.direction).combined(with: .opacity)))
-            .offset(x: m.bounce)
+            .transition(.asymmetric(insertion: .depth(x: 64 * m.direction, blur: 8, scale: 0.98),
+                                    removal: .depth(x: -40 * m.direction, blur: 6, scale: 0.98)))
+            .offset(x: m.bounce + m.drag)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .padding(.horizontal, 20)
             .padding(.top, 16)

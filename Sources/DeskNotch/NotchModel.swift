@@ -1,9 +1,12 @@
 import SwiftUI
 
 enum Tab: String, CaseIterable, Identifiable {
-    case home, today, shelf, clipboard, ask, focus
+    case home, today, shelf, clipboard, ask, focus, tools, mirror
     var id: String { rawValue }
-    var title: String { ["home": "Home", "today": "Today", "shelf": "Shelf", "clipboard": "Clipboard", "ask": "Ask", "focus": "Focus"][rawValue]! }
+    var title: String {
+        ["home": "Home", "today": "Today", "shelf": "Shelf", "clipboard": "Clipboard", "ask": "Ask", "focus": "Focus",
+         "tools": "Tools", "mirror": "Mirror"][rawValue]!
+    }
     var icon: String {
         switch self {
         case .home: "house.fill"
@@ -12,6 +15,8 @@ enum Tab: String, CaseIterable, Identifiable {
         case .clipboard: "doc.on.clipboard.fill"
         case .ask: "sparkles"
         case .focus: "timer"
+        case .tools: "square.grid.2x2.fill"
+        case .mirror: "web.camera.fill"
         }
     }
     /// The open notch's height for this tab, below the top bar.
@@ -22,15 +27,40 @@ enum Tab: String, CaseIterable, Identifiable {
         case .shelf: 150
         case .clipboard: 236
         case .ask: 250
-        case .focus: 148
+        case .focus: 166
+        case .tools: 168
+        case .mirror: 200
         }
     }
 }
 
-/// What the closed notch shows on either side of the camera.
-enum Activity: Equatable { case none, music, timer }
+/// The app's motion, in one place. Opening overshoots a touch and settles, like something with a little weight;
+/// closing is quicker and doesn't bounce (things should leave faster than they arrive); pages glide.
+enum Motion {
+    static let open = Animation.spring(response: 0.48, dampingFraction: 0.72)
+    static let close = Animation.spring(response: 0.3, dampingFraction: 1)
+    static let page = Animation.spring(response: 0.42, dampingFraction: 0.84)
+    static let settle = Animation.spring(response: 0.32, dampingFraction: 0.62)
+}
 
-struct Toast: Equatable { var text: String; var icon: String }
+/// Offset, blur, scale and fade together: content seems to move through depth, not just slide.
+struct Depth: ViewModifier {
+    var x: CGFloat = 0, blur: CGFloat = 0, scale: CGFloat = 1, opacity: Double = 1
+    func body(content: Content) -> some View {
+        content.scaleEffect(scale, anchor: .top).offset(x: x).blur(radius: blur).opacity(opacity)
+    }
+}
+
+extension AnyTransition {
+    static func depth(x: CGFloat = 0, blur: CGFloat, scale: CGFloat, opacity: Double = 0) -> AnyTransition {
+        .modifier(active: Depth(x: x, blur: blur, scale: scale, opacity: opacity), identity: Depth())
+    }
+}
+
+/// What the closed notch shows on either side of the camera.
+enum Activity: Equatable { case none, music, timer, meeting, download, level }
+
+struct Toast: Equatable { var text: String; var icon: String; var image: NSImage? = nil }
 
 @Observable final class NotchModel {
     var expanded = false
@@ -39,6 +69,8 @@ struct Toast: Equatable { var text: String; var icon: String }
     var direction: CGFloat = 1
     /// Rubber-band nudge when swiping past the first or last page.
     var bounce: CGFloat = 0
+    /// How far the page follows your fingers during a sideways swipe, before it turns.
+    var drag: CGFloat = 0
     /// The camera housing, or the tab drawn in its place on screens without one.
     var notch = CGSize(width: 190, height: 32)
     var hasNotch = false
@@ -47,6 +79,8 @@ struct Toast: Equatable { var text: String; var icon: String }
     var focusAsk = 0
     /// Brief message beside the closed notch ("Copied", "Asr", "Drink water").
     var toast: Toast?
+    /// Focus page: 0 focus timer, 1 countdown timer, 2 stopwatch.
+    var clockMode = 0
 
     let music = MusicService()
     let lyrics = LyricsService()
@@ -58,6 +92,13 @@ struct Toast: Equatable { var text: String; var icon: String }
     let focus = FocusService()
     let prayer = PrayerService()
     let water = WaterService()
+    let level = LevelHUD()
+    let downloads = DownloadsWatcher()
+    let privacy = PrivacyWatcher()
+    let clocks = ClockService()
+    let shortcuts = ShortcutsService()
+    let reminders = RemindersService()
+    let stats = StatsService()
 
     static let barHeight: CGFloat = 34
     static let floatInset: CGFloat = 8
@@ -67,7 +108,10 @@ struct Toast: Equatable { var text: String; var icon: String }
     var closedBase: CGFloat { hasNotch ? notch.width : Prefs.shared.width.points }
 
     var activity: Activity {
-        if focus.running { return .timer }
+        if level.visible { return .level }
+        if focus.running || clocks.timerRunning || clocks.stopwatchRunning { return .timer }
+        if Prefs.shared.meetingPill && calendar.soon != nil { return .meeting }
+        if !downloads.active.isEmpty { return .download }
         if music.track != nil && music.playing { return .music }
         return .none
     }
@@ -92,10 +136,15 @@ struct Toast: Equatable { var text: String; var icon: String }
         if toast != nil { return 96 }
         switch activity {
         case .music: return 40
-        case .timer: return 48
-        case .none: return widgetsShown ? 60 : 0
+        case .timer: return 52
+        case .meeting: return 64
+        case .download: return 56
+        case .level: return 64
+        case .none: return widgetsShown ? 60 : (privacyDot ? 16 : 0)
         }
     }
+
+    var privacyDot: Bool { Prefs.shared.privacyDots && (privacy.camera || privacy.mic) }
 
     var closedSize: CGSize { CGSize(width: closedBase + earWidth * 2, height: notch.height) }
 
@@ -117,8 +166,8 @@ struct Toast: Equatable { var text: String; var icon: String }
 
     var size: CGSize { expanded ? openSize : closedSize }
 
-    func flash(_ text: String, icon: String = "checkmark.circle.fill", for seconds: Double = 1.6) {
-        let t = Toast(text: text, icon: icon)
+    func flash(_ text: String, icon: String = "checkmark.circle.fill", image: NSImage? = nil, for seconds: Double = 1.6) {
+        let t = Toast(text: text, icon: icon, image: image)
         withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { toast = t }
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
             withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) { if self?.toast == t { self?.toast = nil } }
@@ -130,8 +179,8 @@ struct Toast: Equatable { var text: String; var icon: String }
         let all = Tab.allCases
         let i = all.firstIndex(of: tab)! + step
         guard all.indices.contains(i) else {
-            withAnimation(.spring(response: 0.18, dampingFraction: 0.5)) { bounce = CGFloat(-step) * 18 }
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.55).delay(0.12)) { bounce = 0 }
+            withAnimation(.spring(response: 0.16, dampingFraction: 0.7)) { bounce = CGFloat(-step) * 22; drag = 0 }
+            withAnimation(Motion.settle.delay(0.1)) { bounce = 0 }
             return
         }
         go(all[i])
@@ -140,6 +189,6 @@ struct Toast: Equatable { var text: String; var icon: String }
     func go(_ t: Tab) {
         guard t != tab else { return }
         direction = Tab.allCases.firstIndex(of: t)! > Tab.allCases.firstIndex(of: tab)! ? 1 : -1
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { tab = t }
+        withAnimation(Motion.page) { tab = t; drag = 0 }
     }
 }

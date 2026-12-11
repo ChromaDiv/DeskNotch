@@ -282,20 +282,14 @@ struct FocusView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 20) {
-            HStack(spacing: 16) {
-                ring
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(m.focus.phase == .focus ? "Focus" : "Break").font(.system(size: 15, weight: .semibold))
-                    Text(m.focus.sessionsToday == 0 ? "No sessions yet today" : "\(m.focus.sessionsToday) done today")
-                        .font(.system(size: 11.5)).foregroundStyle(.primary.opacity(0.5))
-                    HStack(spacing: 8) {
-                        Button(m.focus.running ? "Pause" : "Start") { m.focus.startPause() }.buttonStyle(Chip())
-                        Button { m.focus.reset() } label: { Image(systemName: "arrow.counterclockwise") }.buttonStyle(Chip()).help("Reset")
-                        Button { m.focus.skip() } label: { Image(systemName: "forward.end.fill") }.buttonStyle(Chip()).help("Skip to \(m.focus.phase == .focus ? "break" : "focus")")
-                    }
+            VStack(alignment: .leading, spacing: 10) {
+                modes
+                HStack(spacing: 16) {
+                    ring
+                    VStack(alignment: .leading, spacing: 8) { controls }
                 }
             }
-            .frame(width: min(290, (m.openWidth - 60) / 2 + 20), alignment: .leading)
+            .frame(width: min(300, (m.openWidth - 60) / 2 + 30), alignment: .leading)
             Rectangle().fill(.primary.opacity(0.08)).frame(width: 1)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
@@ -308,27 +302,113 @@ struct FocusView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(m.focus.todos) { TodoRow(todo: $0) }
+                        reminders
                     }
                 }
                 .scrollIndicators(.never)
             }
         }
+        .onAppear { m.reminders.refresh() }
+    }
+
+    private var modes: some View {
+        HStack(spacing: 2) {
+            ForEach(Array(["Focus", "Timer", "Stopwatch"].enumerated()), id: \.offset) { i, name in
+                Button { withAnimation(.snappy) { m.clockMode = i } } label: {
+                    Text(name).font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(m.clockMode == i ? Color.primary : Color.primary.opacity(0.45))
+                        .padding(.horizontal, 9).padding(.vertical, 4)
+                        .background { if m.clockMode == i { Capsule().fill(.primary.opacity(0.1)) } }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    @ViewBuilder private var controls: some View {
+        switch m.clockMode {
+        case 1:
+            Text("Timer").font(.system(size: 15, weight: .semibold))
+            if m.clocks.timerSet {
+                HStack(spacing: 8) {
+                    Button(m.clocks.timerRunning ? "Pause" : "Resume") { m.clocks.toggleTimer() }.buttonStyle(Chip())
+                    Button { m.clocks.cancelTimer() } label: { Image(systemName: "xmark") }.buttonStyle(Chip()).help("Cancel")
+                }
+            } else {
+                HStack(spacing: 5) {
+                    ForEach([1, 5, 10, 30], id: \.self) { n in
+                        Button("\(n)m") { m.clocks.startTimer(minutes: Double(n)) }.buttonStyle(Chip(compact: true))
+                    }
+                }
+            }
+        case 2:
+            Text("Stopwatch").font(.system(size: 15, weight: .semibold))
+            HStack(spacing: 8) {
+                Button(m.clocks.stopwatchRunning ? "Pause" : "Start") { m.clocks.toggleStopwatch() }.buttonStyle(Chip())
+                Button { m.clocks.resetStopwatch() } label: { Image(systemName: "arrow.counterclockwise") }.buttonStyle(Chip()).help("Reset")
+            }
+        default:
+            Text(m.focus.phase == .focus ? "Focus" : "Break").font(.system(size: 15, weight: .semibold))
+            Text(m.focus.sessionsToday == 0 ? "No sessions yet today" : "\(m.focus.sessionsToday) done today")
+                .font(.system(size: 11.5)).foregroundStyle(.primary.opacity(0.5))
+            HStack(spacing: 8) {
+                Button(m.focus.running ? "Pause" : "Start") { m.focus.startPause() }.buttonStyle(Chip())
+                Button { m.focus.reset() } label: { Image(systemName: "arrow.counterclockwise") }.buttonStyle(Chip()).help("Reset")
+                Button { m.focus.skip() } label: { Image(systemName: "forward.end.fill") }.buttonStyle(Chip()).help("Skip to \(m.focus.phase == .focus ? "break" : "focus")")
+            }
+        }
+    }
+
+    @ViewBuilder private var reminders: some View {
+        if m.reminders.allowed {
+            if !m.reminders.items.isEmpty {
+                Text("Reminders").font(.system(size: 11, weight: .semibold)).foregroundStyle(.primary.opacity(0.4)).padding(.top, 6).padding(.leading, 6)
+                ForEach(m.reminders.items) { r in
+                    HStack(spacing: 9) {
+                        Button { m.reminders.complete(r) } label: { Image(systemName: "circle").font(.system(size: 15)).foregroundStyle(r.color) }
+                            .buttonStyle(Pressable())
+                        Text(r.title).font(.system(size: 12.5)).lineLimit(1)
+                        Spacer()
+                        if let due = r.due, !Calendar.current.isDate(due, equalTo: Calendar.current.startOfDay(for: due), toGranularity: .minute) {
+                            Text(due, format: .dateTime.hour().minute()).font(.system(size: 10.5).monospacedDigit()).foregroundStyle(.primary.opacity(0.4))
+                        }
+                    }
+                    .padding(.horizontal, 6).padding(.vertical, 4)
+                }
+            }
+        } else {
+            Button { m.reminders.requestAccess() } label: { Label("Show Apple Reminders here", systemImage: "checklist") }
+                .buttonStyle(Chip()).padding(.top, 6)
+        }
     }
 
     private var ring: some View {
-        TimelineView(.animation(minimumInterval: 1 / 15, paused: !m.focus.running)) { ctx in
-            let left = m.focus.remaining(at: ctx.date)
-            let frac = m.focus.total > 0 ? left / m.focus.total : 0
+        let running = m.clockMode == 0 ? m.focus.running : m.clockMode == 1 ? m.clocks.timerRunning : m.clocks.stopwatchRunning
+        return TimelineView(.animation(minimumInterval: 1 / 15, paused: !running)) { ctx in
+            let (value, frac): (Double, Double) = {
+                switch m.clockMode {
+                case 1:
+                    let left = m.clocks.timerLeft(at: ctx.date)
+                    return (left, m.clocks.timerTotal > 0 ? left / m.clocks.timerTotal : 0)
+                case 2:
+                    let e = m.clocks.elapsed(at: ctx.date)
+                    return (e.rounded(.down), e.truncatingRemainder(dividingBy: 60) / 60)
+                default:
+                    let left = m.focus.remaining(at: ctx.date)
+                    return (left, m.focus.total > 0 ? left / m.focus.total : 0)
+                }
+            }()
             ZStack {
                 Circle().stroke(.primary.opacity(0.1), lineWidth: 7)
                 Circle().trim(from: 0, to: frac).stroke(m.accent(prefs).gradient, style: StrokeStyle(lineWidth: 7, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                    .shadow(color: m.accent(prefs).opacity(0.5), radius: m.focus.running ? 8 : 0)
-                Text(clock(left)).font(.system(size: 22, weight: .semibold).monospacedDigit())
-                    .contentTransition(.numericText(countsDown: true))
-                    .animation(.snappy, value: Int(left))
+                    .shadow(color: m.accent(prefs).opacity(0.5), radius: running ? 8 : 0)
+                Text(clock(value)).font(.system(size: value >= 3600 ? 17 : 22, weight: .semibold).monospacedDigit())
+                    .contentTransition(.numericText(countsDown: m.clockMode != 2))
+                    .animation(.snappy, value: Int(value))
             }
-            .frame(width: 104, height: 104)
+            .frame(width: 100, height: 100)
         }
     }
 }

@@ -39,6 +39,10 @@ final class NotchController {
     /// Keeps the notch open while set (screenshots and demos through the scripting hook).
     private var holdUntil = Date.distantPast
     private let prefs = Prefs.shared
+    private(set) var levels: LevelWatcher!
+    private let screenshots = ScreenshotWatcher()
+    private let bluetooth = BluetoothWatcher()
+    private var pull: CGFloat = 0
 
     static let margin: CGFloat = 24 // room for the shadow around the open notch
 
@@ -78,7 +82,33 @@ final class NotchController {
             guard Prefs.shared.chargingAlert else { return }
             self?.model.flash(charging ? "Charging \(percent)%" : "On battery \(percent)%", icon: charging ? "bolt.fill" : "battery.75percent", for: 3)
         }
-        // ⌘1–⌘6 jump to a page, ⌘← and ⌘→ step through them.
+        levels = LevelWatcher(hud: model.level)
+        model.downloads.onFinish = { [weak self] url in
+            guard let self, self.prefs.downloads else { return }
+            self.model.shelf.add([url])
+            self.model.flash(url.lastPathComponent, icon: "arrow.down.circle.fill", image: NSWorkspace.shared.icon(forFile: url.path), for: 4)
+        }
+        model.downloads.start()
+        screenshots.onNew = { [weak self] url in
+            guard let self, self.prefs.screenshots else { return }
+            self.model.shelf.add([url])
+            let isMovie = ["mov", "mp4"].contains(url.pathExtension.lowercased())
+            self.model.flash(isMovie ? "Recording on Shelf" : "Screenshot on Shelf", icon: isMovie ? "record.circle" : "camera.viewfinder",
+                             image: isMovie ? nil : NSImage(contentsOf: url), for: 4)
+        }
+        screenshots.start()
+        model.privacy.onCapsLock = { [weak self] on in self?.model.flash(on ? "Caps Lock on" : "Caps Lock off", icon: on ? "capslock.fill" : "capslock", for: 1.4) }
+        bluetooth.onChange = { [weak self] name, connected in
+            guard Prefs.shared.bluetoothAlert else { return }
+            self?.model.flash(connected ? "\(name)" : "\(name) off", icon: BluetoothWatcher.icon(name), for: 3)
+        }
+        bluetooth.start()
+        model.clocks.onTimerDone = { [weak self] in
+            self?.model.flash("Timer done", icon: "bell.fill", for: 6)
+        }
+        // A downward swipe on the closed pill opens it; an upward swipe on the top bar closes it.
+        monitors.append(NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel) { [weak self] e in self?.pullGesture(e) } as Any)
+        // ⌘1–⌘8 jump to a page, ⌘← and ⌘→ step through them.
         monitors.append(NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
             guard let self, self.model.expanded, e.window === self.panel, e.modifierFlags.contains(.command) else { return e }
             if let n = Int(e.charactersIgnoringModifiers ?? ""), (1...Tab.allCases.count).contains(n) { self.model.go(Tab.allCases[n - 1]); return nil }
@@ -160,7 +190,7 @@ final class NotchController {
         guard !model.expanded || tab != nil else { return }
         panel.ignoresMouseEvents = false
         if prefs.haptics && !model.expanded { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) {
+        withAnimation(Motion.open) {
             if let tab { model.tab = tab }
             model.expanded = true
         }
@@ -169,7 +199,7 @@ final class NotchController {
     func close() {
         closeWork = nil; openWork?.cancel(); openWork = nil
         guard model.expanded else { return }
-        withAnimation(.spring(response: 0.34, dampingFraction: 0.92)) { model.expanded = false }
+        withAnimation(Motion.close) { model.expanded = false; model.drag = 0 }
         panel.ignoresMouseEvents = true
         if panel.isKeyWindow { panel.orderOut(nil); panel.orderFrontRegardless() } // hand typing back to your app
     }
@@ -183,6 +213,14 @@ final class NotchController {
 
     func toggle() { model.expanded ? close() : open() }
 
+    /// Starts whatever was just switched on in Settings → Live.
+    func applyLive() {
+        model.downloads.start()
+        screenshots.start()
+        bluetooth.start()
+        levels.applyTakeover()
+    }
+
     func grabText() {
         close()
         TextGrab.run { [weak self] text in
@@ -194,7 +232,20 @@ final class NotchController {
 
     /// Two-finger swipes left and right turn pages (one page per swipe); a mouse wheel over the top bar does too.
     /// Vertical scrolling inside lists is left alone.
+    /// Opens on a two-finger pull down over the closed pill, closes on a push up over the open one's top bar.
+    private func pullGesture(_ e: NSEvent) {
+        guard e.hasPreciseScrollingDeltas, abs(e.scrollingDeltaY) > abs(e.scrollingDeltaX) else { return }
+        if e.phase == .began { pull = 0 }
+        let p = NSEvent.mouseLocation
+        // Fingers moving down, whichever way scrolling is set.
+        let down = e.isDirectionInvertedFromDevice ? e.scrollingDeltaY : -e.scrollingDeltaY
+        pull += down
+        if !model.expanded, closedRect.insetBy(dx: -10, dy: -6).contains(p), pull > 24 { pull = 0; open() }
+        else if model.expanded, p.y > openRect.maxY - 14 - NotchModel.barHeight - 8, pull < -30 { pull = 0; close() }
+    }
+
     private func scroll(_ e: NSEvent) -> NSEvent? {
+        if e.window === panel, abs(e.scrollingDeltaY) > abs(e.scrollingDeltaX) { pullGesture(e) }
         guard model.expanded, e.window === panel else { return e }
         if e.phase == .began { swipe = 0; swipeUsed = false }
         let dx = e.scrollingDeltaX, dy = e.scrollingDeltaY
@@ -202,12 +253,17 @@ final class NotchController {
             guard abs(dx) > abs(dy) else { return e }
             if e.momentumPhase != [] { return nil } // the coast after a swipe: already used
             swipe += dx
-            if !swipeUsed && abs(swipe) > 36 {
+            // The page follows your fingers, with growing resistance, until the swipe is far enough to turn it.
+            if !swipeUsed { model.drag = 70 * tanh(swipe / 110) }
+            if !swipeUsed && abs(swipe) > 44 {
                 swipeUsed = true
                 model.page(swipe < 0 ? 1 : -1)
                 if prefs.haptics { NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now) }
             }
-            if e.phase == .ended || e.phase == .cancelled { swipe = 0 }
+            if e.phase == .ended || e.phase == .cancelled {
+                swipe = 0
+                if model.drag != 0 { withAnimation(Motion.settle) { model.drag = 0 } }
+            }
             return nil
         }
         // A mouse wheel: over the top bar, or with Shift (sideways), it turns pages, a notch at a time.
