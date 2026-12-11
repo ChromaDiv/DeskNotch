@@ -1,3 +1,4 @@
+import IOKit.ps
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -656,6 +657,7 @@ struct OpenNotch: View {
 
             dots.frame(height: NotchModel.dotsHeight, alignment: .top)
         }
+        .overlay { EdgeArrows() }
     }
 
     /// The page's name; Today shows the date instead.
@@ -693,9 +695,14 @@ struct OpenNotch: View {
 
     private var status: some View {
         HStack(spacing: 10) {
+            BatteryRing()
             TimelineView(.everyMinute) { ctx in
-                Text(ctx.date, format: .dateTime.hour().minute())
-                    .font(.system(size: 12, weight: .medium).monospacedDigit()).foregroundStyle(.primary.opacity(0.7))
+                HStack(spacing: 6) {
+                    Text(ctx.date, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated))
+                        .foregroundStyle(.primary.opacity(0.55))
+                    Text(ctx.date, format: .dateTime.hour().minute()).fontWeight(.semibold)
+                }
+                .font(.system(size: 12, weight: .medium).monospacedDigit())
             }
             Button { AppDelegate.shared.showSettings() } label: {
                 Image(systemName: "gearshape").font(.system(size: 12, weight: .medium)).foregroundStyle(.primary.opacity(0.55))
@@ -705,6 +712,61 @@ struct OpenNotch: View {
             .help("Settings")
         }
     }
+}
+
+/// The battery as a small ring: green while charging, amber when low. Hidden on Macs without one.
+struct BatteryRing: View {
+    var body: some View {
+        TimelineView(.everyMinute) { _ in
+            if let b = Battery.read() {
+                // On the charger (charging or already full) reads green with a bolt.
+                let plugged = b.charging || (IOPSGetProvidingPowerSourceType(nil)?.takeRetainedValue() as String?) == kIOPMACPowerKey
+                let tint: Color = plugged ? .green : b.percent <= 20 ? .orange : .primary.opacity(0.7)
+                ZStack {
+                    Circle().stroke(.primary.opacity(0.15), lineWidth: 2)
+                    Circle().trim(from: 0, to: CGFloat(b.percent) / 100).stroke(tint, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    if plugged { Image(systemName: "bolt.fill").font(.system(size: 7, weight: .bold)).foregroundStyle(tint) }
+                }
+                .frame(width: 15, height: 15)
+                .help("Battery \(b.percent)%\(b.charging ? ", charging" : plugged ? ", on power" : "")")
+            }
+        }
+    }
+}
+
+/// Faint arrows at the left and right edges while the pointer is over the notch, to step between pages.
+struct EdgeArrows: View {
+    @Environment(NotchModel.self) private var m
+    @Local private var hover = false
+
+    var body: some View {
+        let all = m.tabs, i = all.firstIndex(of: m.tab) ?? 0
+        HStack {
+            arrow("chevron.left", step: -1, shown: i > 0)
+            Spacer()
+            arrow("chevron.right", step: 1, shown: i < all.count - 1)
+        }
+        .padding(.horizontal, 4)
+        .padding(.top, 20)
+        .onHover { h in withAnimation(.easeOut(duration: 0.2)) { hover = h } }
+        .allowsHitTesting(true)
+    }
+
+    private func arrow(_ name: String, step: Int, shown: Bool) -> some View {
+        Button { m.page(step) } label: {
+            Image(systemName: name).font(.system(size: 11, weight: .bold)).foregroundStyle(.primary.opacity(0.45))
+                .frame(width: 16, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(Pressable())
+        .opacity(hover && shown ? 1 : 0)
+        .disabled(!shown)
+    }
+}
+
+/// A hairline between the two halves of a page.
+struct ColumnRule: View {
+    var body: some View { Rectangle().fill(.primary.opacity(0.1)).frame(width: 1).padding(.vertical, 4) }
 }
 
 /// Buttons that dip when pressed and brighten on hover, quick enough to feel physical.

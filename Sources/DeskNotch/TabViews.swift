@@ -283,13 +283,15 @@ struct FocusView: View {
     @Local private var newTodo = ""
 
     var body: some View {
-        HStack(alignment: .top, spacing: 32) {
+        HStack(alignment: .top, spacing: 24) {
             VStack(alignment: .leading, spacing: 6) {
                 modes
                 hero
+                status
                 below
             }
             .frame(width: 230, alignment: .leading)
+            ColumnRule()
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) { controls }
                 HStack(spacing: 8) {
@@ -325,6 +327,29 @@ struct FocusView: View {
                 .contentTransition(.numericText(countsDown: m.clockMode != 2))
                 .animation(.snappy, value: Int(v))
         }
+    }
+
+    /// One line of context under the time: which round, and whether it's running.
+    @ViewBuilder private var status: some View {
+        let accent = m.accent(prefs)
+        Group {
+            switch m.clockMode {
+            case 0:
+                HStack(spacing: 6) {
+                    Text(m.focus.phase == .focus ? "Round \(m.focus.sessionsToday % 4 + 1) of 4" : "Break").foregroundStyle(.primary.opacity(0.6))
+                    Text(m.focus.running ? (m.focus.phase == .focus ? "Focusing" : "Resting") : m.focus.paused != nil ? "Paused" : "Ready")
+                        .foregroundStyle(accent).fontWeight(.semibold)
+                }
+            case 1:
+                Text(m.clocks.timerSet ? (m.clocks.timerRunning ? "Counting down" : "Paused") : "Pick a length")
+                    .foregroundStyle(m.clocks.timerRunning ? AnyShapeStyle(accent) : AnyShapeStyle(.primary.opacity(0.6)))
+            default:
+                Text(m.clocks.stopwatchRunning ? "Running" : "Stopped")
+                    .foregroundStyle(m.clocks.stopwatchRunning ? AnyShapeStyle(accent) : AnyShapeStyle(.primary.opacity(0.6)))
+            }
+        }
+        .font(.system(size: 12, weight: .medium))
+        .contentTransition(.opacity)
     }
 
     /// Under the time: today's four focus rounds, or quick countdown lengths.

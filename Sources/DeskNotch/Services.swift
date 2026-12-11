@@ -298,8 +298,14 @@ struct Todo: Codable, Identifiable, Equatable { var id = UUID(); var text: Strin
 /// Glasses of water today, with an optional reminder between 8 am and 10 pm.
 @Observable final class WaterService {
     private(set) var count = 0
-    private var last = Date()
+    private(set) var last = Date()
     var onRemind: (() -> Void)?
+    /// When the next reminder is due, if reminders are on and the goal isn't met.
+    var nextReminder: Date? {
+        let every = Prefs.shared.waterEvery
+        guard every > 0, count < Prefs.shared.waterGoal else { return nil }
+        return max(Date(), last.addingTimeInterval(Double(every) * 60))
+    }
     private let d = UserDefaults.standard
 
     init() {
