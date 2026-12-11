@@ -155,8 +155,10 @@ final class NotchController {
             let bar = s.frame.maxY - s.visibleFrame.maxY
             model.notch = CGSize(width: 190, height: bar > 10 && bar < 60 ? bar : 30)
         }
-        let w = NotchModel.maxWidth + Self.margin * 2 + 40
-        let h = model.notch.height + NotchModel.pageHeight + NotchModel.dotsHeight + Self.margin * 2 + 10
+        // Room around the open notch for its shadow to fade out completely; too little cuts it off in a hard line.
+        let shadowRoom: CGFloat = 90
+        let w = NotchModel.maxWidth + shadowRoom * 2
+        let h = max(model.notch.height, NotchModel.barHeight) + NotchModel.pageHeight + NotchModel.dotsHeight + NotchModel.floatInset + 6 + shadowRoom
         panel.setFrame(NSRect(x: s.frame.midX - w / 2, y: s.frame.maxY - h, width: w, height: h), display: true)
     }
 
