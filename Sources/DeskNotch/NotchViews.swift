@@ -136,11 +136,9 @@ struct ThemeFill: View {
         switch theme {
         case .black:
             outline.fill(.black).overlay(outline.stroke(.white.opacity(0.07), lineWidth: 0.5))
-        case .porcelain:
-            PorcelainSurface(outline: outline)
-        case .frostedDark, .frostedLight:
+        case .frostedDark:
             // Android's frosted panels: a heavy, even blur, flat (no rim highlight), toned with the accent colour.
-            let light = theme == .frostedLight
+            let light = false
             outline.fill(light ? Material.thickMaterial : Material.ultraThickMaterial)
                 .overlay(outline.fill(light ? Color.white.opacity(0.42) : Color(white: 0.1).opacity(0.5)))
                 .overlay(outline.fill(accent.opacity(light ? 0.07 : 0.09)))
@@ -158,7 +156,7 @@ struct ThemeFill: View {
             .environment(\.colorScheme, light ? .light : .dark)
             .overlay(outline.stroke(LinearGradient(colors: [.white.opacity(light ? 0.8 : 0.32), .white.opacity(light ? 0.25 : 0.06)],
                                                    startPoint: .top, endPoint: .bottom), lineWidth: 0.75))
-        case .glow, .nebula, .pearl, .vinyl, .ember, .lagoon:
+        case .glow, .nebula, .pearl, .vinyl, .ember, .lagoon, .gold, .aurora:
             // Moves only while open (raised); closed it's a still frame, so it costs nothing at rest.
             // Slow drifts need few frames; the Glow rim moves faster so it gets more.
             TimelineView(.animation(minimumInterval: theme == .glow ? 1 / 24 : 1 / 12, paused: !raised)) { ctx in
@@ -169,6 +167,8 @@ struct ThemeFill: View {
                 case .vinyl: VinylSurface(outline: outline, t: t, spinning: raised && spinning)
                 case .ember: EmberSurface(outline: outline, t: t)
                 case .lagoon: LagoonSurface(outline: outline, t: t)
+                case .gold: GoldSurface(outline: outline, t: t)
+                case .aurora: AuroraSurface(outline: outline, t: t)
                 default: PearlSurface(outline: outline, t: t)
                 }
             }
@@ -234,19 +234,60 @@ struct NebulaSurface: View {
     }
 }
 
-/// Glazed white ceramic: a cobalt double rim like the border of a fine plate, and a gloss across the top.
-struct PorcelainSurface: View {
+/// Pure black with a polished gold rim; every few seconds a glint of light runs along it.
+struct GoldSurface: View {
     var outline: NotchOutline
-    static let cobalt = Color(red: 0.12, green: 0.31, blue: 0.85)
+    var t: Double
+    static let gold = [Color(red: 0.55, green: 0.4, blue: 0.16), Color(red: 1, green: 0.86, blue: 0.5), Color(red: 0.72, green: 0.55, blue: 0.22),
+                       Color(red: 0.95, green: 0.8, blue: 0.45), Color(red: 0.55, green: 0.4, blue: 0.16)]
+
+    var body: some View {
+        // The glint crosses in 1.6 s, then rests for 3.4 s.
+        let phase = t.truncatingRemainder(dividingBy: 5) / 1.6
+        let x = phase <= 1 ? -0.3 + phase * 1.6 : 2
+        ZStack {
+            outline.fill(.black)
+            // A faint warm glow just inside the rim.
+            outline.stroke(Color(red: 1, green: 0.8, blue: 0.4).opacity(0.28), lineWidth: 12).blur(radius: 9).clipShape(outline)
+            outline.stroke(LinearGradient(colors: Self.gold, startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.8)
+            outline.stroke(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .white.opacity(0.95), location: 0.5), .init(color: .clear, location: 1)],
+                                          startPoint: UnitPoint(x: x - 0.12, y: 0), endPoint: UnitPoint(x: x + 0.12, y: 1)), lineWidth: 1.6)
+        }
+        .drawingGroup()
+    }
+}
+
+/// A night sky with northern lights: soft green, teal and violet bands drifting slowly across.
+struct AuroraSurface: View {
+    var outline: NotchOutline
+    var t: Double
 
     var body: some View {
         ZStack {
-            outline.fill(LinearGradient(colors: [Color(red: 0.975, green: 0.978, blue: 0.985), Color(red: 0.93, green: 0.94, blue: 0.955)],
-                                        startPoint: .top, endPoint: .bottom))
-            outline.fill(LinearGradient(colors: [.white, .white.opacity(0)], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.4)))
-            outline.stroke(Self.cobalt, lineWidth: 2)
-            outline.stroke(Self.cobalt.opacity(0.35), lineWidth: 1).padding(5)
+            outline.fill(LinearGradient(colors: [Color(red: 0.02, green: 0.05, blue: 0.12), Color(red: 0.01, green: 0.02, blue: 0.06)], startPoint: .top, endPoint: .bottom))
+            // An overlay, so the bands never change the notch's size.
+            Color.clear.overlay {
+                ZStack {
+                    band(Color(red: 0.2, green: 1, blue: 0.6), y: -30, speed: 0.07, phase: 0)
+                    band(Color(red: 0.1, green: 0.8, blue: 0.9), y: -5, speed: 0.05, phase: 2)
+                    band(Color(red: 0.6, green: 0.35, blue: 1), y: 20, speed: 0.06, phase: 4)
+                }
+                .blur(radius: 22)
+            }
+            .drawingGroup()
+            .blendMode(.plusLighter)
+            .opacity(0.55)
+            .clipShape(outline)
+            outline.fill(.black.opacity(0.15))
+            outline.stroke(LinearGradient(colors: [Color(red: 0.4, green: 1, blue: 0.8).opacity(0.35), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom), lineWidth: 0.8)
         }
+    }
+
+    private func band(_ c: Color, y: Double, speed: Double, phase: Double) -> some View {
+        Capsule().fill(c)
+            .frame(width: 380, height: 26)
+            .rotationEffect(.degrees(-8 + 10 * sin(t * 0.15 + phase)))
+            .offset(x: 200 * sin(t * speed * 2 + phase), y: y + 8 * sin(t * 0.3 + phase))
     }
 }
 
@@ -647,8 +688,10 @@ struct OpenNotch: View {
                 }
             }
             .id(m.tab)
-            .transition(.asymmetric(insertion: .depth(x: 64 * m.direction, blur: 8, scale: 0.98),
-                                    removal: .depth(x: -40 * m.direction, blur: 6, scale: 0.98)))
+            // The old page drifts off and fades fast, so the two never sit muddled on top of each other; the new one
+            // glides in on the page spring. No blur: it's costly per frame and stutters.
+            .transition(.asymmetric(insertion: .offset(x: 44 * m.direction).combined(with: .opacity),
+                                    removal: AnyTransition.offset(x: -24 * m.direction).combined(with: .opacity).animation(.easeOut(duration: 0.14))))
             .offset(x: m.bounce + m.drag)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             .padding(.horizontal, 26)
@@ -667,7 +710,8 @@ struct OpenNotch: View {
         }
         .font(.system(size: 16, weight: .bold))
         .id(m.tab)
-        .transition(.depth(x: 10 * m.direction, blur: 4, scale: 0.98))
+        .transition(.asymmetric(insertion: .offset(x: 10 * m.direction).combined(with: .opacity),
+                                removal: AnyTransition.opacity.animation(.easeOut(duration: 0.1))))
         .lineLimit(1)
     }
 

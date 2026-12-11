@@ -130,7 +130,9 @@ struct ThemeCard: View {
                 ZStack(alignment: .top) {
                     LinearGradient(colors: [Color(red: 0.36, green: 0.42, blue: 0.62), Color(red: 0.78, green: 0.5, blue: 0.5)], startPoint: .topLeading, endPoint: .bottomTrailing)
                     let floats = shape == .pill
+                    // Previews can draw past their edges (drifting light); they must never take a neighbour's click.
                     ThemeFill(theme: theme, outline: NotchOutline(flare: floats ? 0 : 5, radius: floats ? 14 : 12, floating: floats), raised: false, accent: .accentColor)
+                        .allowsHitTesting(false)
                         .overlay {
                             HStack(spacing: 5) {
                                 Capsule().frame(width: 26, height: 4)
@@ -146,6 +148,7 @@ struct ThemeCard: View {
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 2.5))
                 Text(theme.title).font(.callout.weight(selected ? .semibold : .regular))
             }
+            .contentShape(Rectangle())
             .scaleEffect(hover ? 1.03 : 1)
             .animation(.spring(response: 0.25), value: hover)
         }

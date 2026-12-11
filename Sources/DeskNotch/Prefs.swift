@@ -10,18 +10,18 @@ enum NotchShape: String, CaseIterable, Identifiable {
 
 /// What the notch is made of.
 enum Theme: String, CaseIterable, Identifiable {
-    case black, porcelain, frostedDark, frostedLight, glassDark, glassLight, glow, nebula, pearl, vinyl, ember, lagoon
+    case black, gold, frostedDark, aurora, glassDark, glassLight, glow, nebula, pearl, vinyl, ember, lagoon
     var id: String { rawValue }
     var title: String {
-        ["black": "Black", "porcelain": "Porcelain", "vinyl": "Vinyl", "ember": "Ember", "lagoon": "Lagoon", "frostedDark": "Frosted Dark", "frostedLight": "Frosted Light",
+        ["black": "Black", "gold": "Gold", "aurora": "Aurora", "vinyl": "Vinyl", "ember": "Ember", "lagoon": "Lagoon", "frostedDark": "Frosted Dark",
          "glassDark": "Glass Dark", "glassLight": "Glass Light", "glow": "Glow", "nebula": "Nebula", "pearl": "Pearl"][rawValue]!
     }
     var detail: String {
         switch self {
         case .black: "Solid black; on a MacBook it blends into the camera notch."
-        case .porcelain: "Glazed white with a cobalt rim, like fine china."
+        case .gold: "Pure black with a polished gold rim; a shimmer sweeps across it now and then."
+        case .aurora: "A night sky with green, teal and violet northern lights drifting across it."
         case .frostedDark: "Thick frosted blur with a hint of your accent colour, Android-style."
-        case .frostedLight: "The light version of the frosted look."
         case .glassDark: "Polished Liquid Glass, tinted dark, as in macOS."
         case .glassLight: "Polished Liquid Glass, clear and light, as in macOS."
         case .glow: "Dark glass with a living rainbow edge that flows around it, like the new Siri."
@@ -32,9 +32,9 @@ enum Theme: String, CaseIterable, Identifiable {
         case .lagoon: "Teal water glass with sunlight rippling across it."
         }
     }
-    var isLight: Bool { self == .porcelain || self == .frostedLight || self == .glassLight || self == .pearl }
+    var isLight: Bool { self == .glassLight || self == .pearl }
     /// Themes that move; they only animate while the notch is open.
-    var animated: Bool { [.glow, .nebula, .pearl, .vinyl, .ember, .lagoon].contains(self) }
+    var animated: Bool { [.glow, .nebula, .pearl, .vinyl, .ember, .lagoon, .gold, .aurora].contains(self) }
 }
 
 /// The shape and theme together, for the views that need both.
@@ -140,11 +140,13 @@ enum Provider: String, CaseIterable, Identifiable {
                               "levelHUD": true, "replaceHUD": false, "volumeClick": false, "downloads": true, "screenshots": true, "privacyDots": true, "capsLockAlert": true, "bluetoothAlert": true, "meetingPill": true])
         // Looks before shape and theme were separate settings.
         let old: [String: (NotchShape, Theme)] = ["classic": (.notch, .black), "glass": (.notch, .glassDark), "floating": (.pill, .black),
-            "light": (.pill, .porcelain), "glassDark": (.pill, .glassDark), "glassLight": (.pill, .glassLight), "glassBlack": (.pill, .glassDark),
+            "light": (.pill, .glassLight), "glassDark": (.pill, .glassDark), "glassLight": (.pill, .glassLight), "glassBlack": (.pill, .glassDark),
             "clearDark": (.pill, .glassDark), "clearLight": (.pill, .glassLight)]
         let was = old[d.string(forKey: "style") ?? ""]
         shape = d.string(forKey: "shape").flatMap(NotchShape.init(rawValue:)) ?? was?.0 ?? .notch
-        let raw = d.string(forKey: "theme") == "white" ? "porcelain" : d.string(forKey: "theme") // White became Porcelain
+        // Retired themes move to the closest one still here.
+        let retired = ["white": "glassLight", "porcelain": "glassLight", "frostedLight": "glassLight"]
+        let raw = d.string(forKey: "theme").map { retired[$0] ?? $0 }
         theme = raw.flatMap(Theme.init(rawValue:)) ?? was?.1 ?? .black
         accent = Accent(rawValue: d.string(forKey: "accent")!) ?? .sky
         openDelay = d.double(forKey: "openDelay")

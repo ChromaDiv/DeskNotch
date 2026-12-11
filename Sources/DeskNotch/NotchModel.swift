@@ -29,7 +29,8 @@ enum Motion {
     static let touch = Animation.spring(response: 0.28, dampingFraction: 0.58)
     static let open = Animation.spring(response: 0.46, dampingFraction: 0.68)
     static let close = Animation.spring(response: 0.36, dampingFraction: 0.8)
-    static let page = Animation.spring(response: 0.42, dampingFraction: 0.84)
+    /// Page changes: a long, well-damped glide that settles without a bump.
+    static let page = Animation.spring(response: 0.5, dampingFraction: 0.92)
     static let settle = Animation.spring(response: 0.32, dampingFraction: 0.62)
 }
 
