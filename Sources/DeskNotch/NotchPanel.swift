@@ -19,6 +19,11 @@ final class NotchPanel: NSPanel {
     }
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+    /// Glass and frosted surfaces draw faded in a window that isn't key. These two internal AppKit checks decide
+    /// that look; answering yes keeps the notch at its best without taking the keyboard from your app.
+    /// shortcut: private AppKit methods; if a macOS update drops them the themes just look faded until clicked.
+    @objc func _hasActiveAppearance() -> Bool { true }
+    @objc func _hasActiveAppearanceIgnoringKeyFocus() -> Bool { true }
     /// Whether you're typing in it: something unsent in a text field. (The panel is key whenever it's open,
     /// so being key alone means nothing.)
     var hasKeyboard: Bool { isKeyWindow && !((firstResponder as? NSTextView)?.string.isEmpty ?? true) }
@@ -210,10 +215,6 @@ final class NotchController {
         closeWork?.cancel(); closeWork = nil
         guard !model.expanded || tab != nil else { return }
         panel.ignoresMouseEvents = false
-        // Key from the moment it opens: glass and frosted themes draw faded in a window that isn't key, and the
-        // first click would only make it key instead of pressing the button. The panel is non-activating, so the
-        // app you're in stays in front; typing goes back to it when the notch closes.
-        panel.makeKey()
         if prefs.haptics && !model.expanded && !model.touched { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
         // A page switched off in Settings isn't shown on hover; shortcuts (⌃⌥Space, alerts) still open theirs.
         if tab == nil && !model.tabs.contains(model.tab) { model.tab = model.tabs[0] }
@@ -230,7 +231,14 @@ final class NotchController {
         askSession = false
         withAnimation(Motion.close) { model.expanded = false; model.drag = 0 }
         panel.ignoresMouseEvents = true
-        if panel.isKeyWindow { panel.orderOut(nil); panel.orderFrontRegardless() } // hand typing back to your app
+        // If you typed in it, hand the keyboard back to your app, once the close animation has finished (doing it
+        // now hides the window mid-close).
+        if panel.isKeyWindow {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                guard let self, !self.model.expanded, self.panel.isKeyWindow else { return }
+                self.panel.orderOut(nil); self.panel.orderFrontRegardless()
+            }
+        }
     }
 
     func toggleAsk() {

@@ -64,10 +64,12 @@ struct NotchRoot: View {
                     OpenNotch(close: close, ns: ns)
                         .transition(.asymmetric(
                             insertion: AnyTransition.depth(blur: 8, scale: 0.92).animation(.spring(response: 0.42, dampingFraction: 0.74).delay(0.07)),
-                            removal: AnyTransition.depth(blur: 6, scale: 0.96).animation(.timingCurve(0.2, 0.9, 0.3, 1, duration: 0.16))))
+                            // Leaving: fade and settle slightly inward, quickly, with no blur (costly per frame, so it judders).
+                            removal: AnyTransition.scale(scale: 0.97, anchor: .top).combined(with: .opacity).animation(.easeOut(duration: 0.15))))
                 } else {
                     ClosedNotch(ns: ns)
-                        .transition(.asymmetric(insertion: AnyTransition.depth(blur: 4, scale: 0.85).animation(.spring(response: 0.3, dampingFraction: 0.7).delay(0.06)),
+                        // The pill's contents fade in once the shape has mostly landed.
+                        .transition(.asymmetric(insertion: AnyTransition.scale(scale: 0.92).combined(with: .opacity).animation(.easeOut(duration: 0.22).delay(0.2)),
                                                 removal: AnyTransition.opacity.animation(.easeIn(duration: 0.08))))
                 }
             }
@@ -156,7 +158,7 @@ struct ThemeFill: View {
             .environment(\.colorScheme, light ? .light : .dark)
             .overlay(outline.stroke(LinearGradient(colors: [.white.opacity(light ? 0.8 : 0.32), .white.opacity(light ? 0.25 : 0.06)],
                                                    startPoint: .top, endPoint: .bottom), lineWidth: 0.75))
-        case .glow, .nebula, .pearl, .vinyl, .ember, .lagoon, .gold, .aurora:
+        case .glow, .nebula, .pearl, .vinyl, .ember, .lagoon, .gold, .titanium:
             // Moves only while open (raised); closed it's a still frame, so it costs nothing at rest.
             // Slow drifts need few frames; the Glow rim moves faster so it gets more.
             TimelineView(.animation(minimumInterval: theme == .glow ? 1 / 24 : 1 / 12, paused: !raised)) { ctx in
@@ -168,7 +170,7 @@ struct ThemeFill: View {
                 case .ember: EmberSurface(outline: outline, t: t)
                 case .lagoon: LagoonSurface(outline: outline, t: t)
                 case .gold: GoldSurface(outline: outline, t: t)
-                case .aurora: AuroraSurface(outline: outline, t: t)
+                case .titanium: TitaniumSurface(outline: outline, t: t)
                 default: PearlSurface(outline: outline, t: t)
                 }
             }
@@ -257,37 +259,33 @@ struct GoldSurface: View {
     }
 }
 
-/// A night sky with northern lights: soft green, teal and violet bands drifting slowly across.
-struct AuroraSurface: View {
+/// Brushed titanium: graphite with fine horizontal grain, a metallic rim, and a soft highlight drifting across.
+struct TitaniumSurface: View {
     var outline: NotchOutline
     var t: Double
 
     var body: some View {
+        // The highlight crosses slowly, rests, and comes back the other way.
+        let x = 0.5 + 0.75 * sin(t * 0.25)
         ZStack {
-            outline.fill(LinearGradient(colors: [Color(red: 0.02, green: 0.05, blue: 0.12), Color(red: 0.01, green: 0.02, blue: 0.06)], startPoint: .top, endPoint: .bottom))
-            // An overlay, so the bands never change the notch's size.
-            Color.clear.overlay {
-                ZStack {
-                    band(Color(red: 0.2, green: 1, blue: 0.6), y: -30, speed: 0.07, phase: 0)
-                    band(Color(red: 0.1, green: 0.8, blue: 0.9), y: -5, speed: 0.05, phase: 2)
-                    band(Color(red: 0.6, green: 0.35, blue: 1), y: 20, speed: 0.06, phase: 4)
+            outline.fill(LinearGradient(colors: [Color(red: 0.2, green: 0.2, blue: 0.21), Color(red: 0.1, green: 0.1, blue: 0.11)], startPoint: .top, endPoint: .bottom))
+            // Brushed grain: thin horizontal lines of slightly varying brightness.
+            Canvas { ctx, size in
+                var y: CGFloat = 0, i = 0.0
+                while y < size.height {
+                    let a = 0.025 + 0.025 * abs(sin(i * 12.9898).truncatingRemainder(dividingBy: 1))
+                    ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 0.6)), with: .color(.white.opacity(a)))
+                    y += 1.6; i += 1
                 }
-                .blur(radius: 22)
             }
-            .drawingGroup()
-            .blendMode(.plusLighter)
-            .opacity(0.55)
             .clipShape(outline)
-            outline.fill(.black.opacity(0.15))
-            outline.stroke(LinearGradient(colors: [Color(red: 0.4, green: 1, blue: 0.8).opacity(0.35), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom), lineWidth: 0.8)
+            // The travelling highlight.
+            outline.fill(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .white.opacity(0.1), location: 0.5), .init(color: .clear, location: 1)],
+                                        startPoint: UnitPoint(x: x - 0.35, y: 0), endPoint: UnitPoint(x: x + 0.35, y: 1)))
+            outline.stroke(LinearGradient(colors: [Color(white: 0.75), Color(white: 0.35), Color(white: 0.6), Color(white: 0.3)],
+                                          startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.2)
         }
-    }
-
-    private func band(_ c: Color, y: Double, speed: Double, phase: Double) -> some View {
-        Capsule().fill(c)
-            .frame(width: 380, height: 26)
-            .rotationEffect(.degrees(-8 + 10 * sin(t * 0.15 + phase)))
-            .offset(x: 200 * sin(t * speed * 2 + phase), y: y + 8 * sin(t * 0.3 + phase))
+        .drawingGroup()
     }
 }
 
