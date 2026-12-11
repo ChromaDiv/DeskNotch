@@ -660,14 +660,10 @@ struct OpenNotch: View {
         .overlay { EdgeArrows() }
     }
 
-    /// The page's name; Today shows the date instead.
+    /// The page's name (the date is in the status on the right).
     private var title: some View {
         Group {
-            if m.tab == .day {
-                TimelineView(.everyMinute) { ctx in Text(ctx.date, format: .dateTime.weekday(.wide).day().month(.wide)) }
-            } else {
-                Text(m.tab.title)
-            }
+            Text(m.tab.title)
         }
         .font(.system(size: 16, weight: .bold))
         .id(m.tab)
@@ -703,6 +699,7 @@ struct OpenNotch: View {
                     Text(ctx.date, format: .dateTime.hour().minute()).fontWeight(.semibold)
                 }
                 .font(.system(size: 12, weight: .medium).monospacedDigit())
+                .lineLimit(1).fixedSize()
             }
             Button { AppDelegate.shared.showSettings() } label: {
                 Image(systemName: "gearshape").font(.system(size: 12, weight: .medium)).foregroundStyle(.primary.opacity(0.55))

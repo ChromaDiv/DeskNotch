@@ -16,25 +16,33 @@ struct NowPlaying: View {
 
     var body: some View {
         if let track = m.music.track {
-            HStack(alignment: .top, spacing: 22) {
-                Artwork(image: m.music.artwork, size: 92, corner: 18)
-                    .matchedGeometryEffect(id: "art", in: ns)
-                    .shadow(color: m.music.tint.opacity(0.5), radius: 18, y: 6)
-                    .scaleEffect(m.music.playing ? 1 : 0.94)
-                    .animation(.spring(response: 0.4, dampingFraction: 0.6), value: m.music.playing)
-                    .onTapGesture { m.music.openPlayer() }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(LyricsService.cleanTitle(track.title)).font(.system(size: 17, weight: .bold)).lineLimit(1).help(track.title)
-                        .contentTransition(.opacity)
-                    Text(track.artist).font(.system(size: 13)).foregroundStyle(.primary.opacity(0.6)).lineLimit(1)
-                    Spacer(minLength: 8)
-                    HStack(spacing: 18) {
-                        Scrubber(track: track)
-                        Controls().fixedSize()
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .center, spacing: 20) {
+                    HStack(spacing: 16) {
+                        Artwork(image: m.music.artwork, size: 72, corner: 15)
+                            .matchedGeometryEffect(id: "art", in: ns)
+                            .shadow(color: m.music.tint.opacity(0.5), radius: 16, y: 5)
+                            .scaleEffect(m.music.playing ? 1 : 0.94)
+                            .animation(.spring(response: 0.4, dampingFraction: 0.6), value: m.music.playing)
+                            .onTapGesture { m.music.openPlayer() }
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(LyricsService.cleanTitle(track.title)).font(.system(size: 16, weight: .bold)).lineLimit(1).help(track.title)
+                                .contentTransition(.opacity)
+                            Text(track.artist).font(.system(size: 12.5)).foregroundStyle(.primary.opacity(0.6)).lineLimit(1)
+                            HStack(spacing: 5) {
+                                Text(m.music.player?.rawValue ?? "Music").foregroundStyle(.primary.opacity(0.5))
+                                Text(m.music.playing ? "Playing" : "Paused").foregroundStyle(m.accent(prefs)).fontWeight(.semibold)
+                            }
+                            .font(.system(size: 11.5, weight: .medium))
+                            .padding(.top, 2)
+                        }
                     }
-                    if prefs.showLyrics && !m.lyrics.lines.isEmpty { LyricLine().padding(.top, 8) }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    ColumnRule().frame(height: 56)
+                    Controls().frame(width: 150)
                 }
-                .frame(minHeight: 92)
+                Scrubber(track: track)
+                if prefs.showLyrics && !m.lyrics.lines.isEmpty { LyricLine() }
             }
             .id(track.key)
             .transition(.blurReplace)
@@ -61,7 +69,8 @@ struct Scrubber: View {
         TimelineView(.animation(minimumInterval: 1 / 20, paused: !m.music.playing)) { ctx in
             let pos = dragging ?? m.music.position(at: ctx.date)
             let frac = track.duration > 0 ? pos / track.duration : 0
-            VStack(spacing: 3) {
+            HStack(spacing: 10) {
+                Text(clock(pos)).frame(width: 36, alignment: .leading)
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
                         Capsule().fill(.primary.opacity(0.14))
@@ -74,12 +83,10 @@ struct Scrubber: View {
                         .onChanged { v in dragging = max(0, min(1, v.location.x / g.size.width)) * track.duration }
                         .onEnded { _ in if let d = dragging { m.music.seek(d) }; dragging = nil })
                 }
-                .frame(height: 10)
-                HStack {
-                    Text(clock(pos)); Spacer(); Text("-" + clock(max(0, track.duration - pos)))
-                }
-                .font(.system(size: 9.5, weight: .medium).monospacedDigit()).foregroundStyle(.primary.opacity(0.6))
+                .frame(height: 12)
+                Text("-" + clock(max(0, track.duration - pos))).frame(width: 40, alignment: .trailing)
             }
+            .font(.system(size: 10.5, weight: .medium).monospacedDigit()).foregroundStyle(.primary.opacity(0.6))
         }
         .onHover { h in withAnimation(.snappy(duration: 0.2)) { hover = h } }
     }
@@ -88,18 +95,18 @@ struct Scrubber: View {
 struct Controls: View {
     @Environment(NotchModel.self) private var m
     var body: some View {
-        HStack(spacing: 22) {
+        HStack(spacing: 18) {
             Spacer(minLength: 0)
-            button("backward.fill", 13) { m.music.previous() }
-            button(m.music.playing ? "pause.fill" : "play.fill", 19) { m.music.playPause() }
+            button("backward.fill", 15) { m.music.previous() }
+            button(m.music.playing ? "pause.fill" : "play.fill", 24) { m.music.playPause() }
                 .contentTransition(.symbolEffect(.replace.downUp))
-            button("forward.fill", 13) { m.music.next() }
+            button("forward.fill", 15) { m.music.next() }
             Spacer(minLength: 0)
         }
     }
     private func button(_ icon: String, _ size: CGFloat, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: size, weight: .semibold)).frame(width: 26, height: 20).contentShape(Rectangle())
+            Image(systemName: icon).font(.system(size: size, weight: .semibold)).frame(width: 30, height: 28).contentShape(Rectangle())
         }
         .buttonStyle(Pressable())
     }
@@ -164,8 +171,9 @@ struct DayView: View {
     @Local private var month = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: 32) {
-            WeatherHero().frame(width: 220, alignment: .leading)
+        HStack(alignment: .top, spacing: 24) {
+            WeatherHero().frame(width: 190, alignment: .leading)
+            ColumnRule()
             Group {
                 if month { MonthView(close: { withAnimation(.snappy) { month = false } }).transition(.blurReplace) }
                 else { UpNext(showMonth: { withAnimation(.snappy) { month = true } }) }
@@ -333,8 +341,7 @@ struct Chip: ButtonStyle {
     }
 }
 
-/// The page's one main button: a rich two-tone capsule with a glassy top edge and a glow in its own colour,
-/// that lifts on hover and squishes when pressed.
+/// The page's one main button: a clean, solid capsule that brightens on hover and presses in when clicked.
 struct MainChip<L: View>: View {
     var label: L
     var fill: Color
@@ -342,24 +349,16 @@ struct MainChip<L: View>: View {
     @Local private var hover = false
 
     var body: some View {
-        let deep = Color(nsColor: NSColor(fill).blended(withFraction: 0.35, of: .black) ?? NSColor(fill))
-        let bright = Color(nsColor: NSColor(fill).blended(withFraction: 0.12, of: .white) ?? NSColor(fill))
         label
-            .font(.system(size: 12.5, weight: .bold))
+            .font(.system(size: 12.5, weight: .semibold))
             .foregroundStyle(.white)
-            .shadow(color: .black.opacity(0.25), radius: 0.5, y: 0.5)
-            .padding(.horizontal, 15).padding(.vertical, 7)
-            .background {
-                Capsule().fill(LinearGradient(colors: [bright, deep], startPoint: .top, endPoint: .bottom))
-                    // Glassy highlight along the top, fading by the middle.
-                    .overlay(Capsule().inset(by: 1).fill(LinearGradient(colors: [.white.opacity(0.35), .clear], startPoint: .top, endPoint: .center)).padding(.bottom, 6))
-                    .overlay(Capsule().strokeBorder(LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom), lineWidth: 0.75))
-                    .brightness(pressed ? -0.1 : hover ? 0.05 : 0)
-            }
-            .shadow(color: fill.opacity(pressed ? 0.2 : hover ? 0.6 : 0.4), radius: hover ? 10 : 6, y: pressed ? 1 : 3)
-            .scaleEffect(pressed ? 0.94 : hover ? 1.04 : 1)
-            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: pressed)
-            .animation(.spring(response: 0.3, dampingFraction: 0.7), value: hover)
+            .padding(.horizontal, 16).padding(.vertical, 7)
+            // A touch deeper than the accent so white text stays crisp.
+            .background(Capsule().fill(Color(nsColor: NSColor(fill).blended(withFraction: 0.2, of: .black) ?? NSColor(fill)))
+                .brightness(pressed ? -0.08 : hover ? 0.06 : 0))
+            .scaleEffect(pressed ? 0.96 : 1)
+            .animation(.spring(response: 0.22, dampingFraction: 0.7), value: pressed)
+            .animation(.easeOut(duration: 0.15), value: hover)
             .onHover { hover = $0 }
     }
 }
