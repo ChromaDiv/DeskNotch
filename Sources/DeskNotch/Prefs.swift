@@ -2,11 +2,12 @@ import SwiftUI
 import Security
 
 enum NotchStyle: String, CaseIterable, Identifiable {
-    case classic, glass, floating, light, glassDark, glassLight
+    case classic, glass, floating, light, glassDark, glassLight, glassBlack, clearDark, clearLight
     var id: String { rawValue }
     var title: String {
         ["classic": "Classic", "glass": "Glass", "floating": "Floating", "light": "Light",
-         "glassDark": "Glass Dark", "glassLight": "Glass Light"][rawValue]!
+         "glassDark": "Glass Dark", "glassLight": "Glass Light", "glassBlack": "Smoked Glass",
+         "clearDark": "Clear Dark", "clearLight": "Clear Light"][rawValue]!
     }
     var detail: String {
         switch self {
@@ -16,11 +17,16 @@ enum NotchStyle: String, CaseIterable, Identifiable {
         case .light: "A white pill, like the Mac's light menus and popovers."
         case .glassDark: "A floating pill of dark Liquid Glass."
         case .glassLight: "A floating pill of clear, light Liquid Glass."
+        case .glassBlack: "Deeply tinted glass: a hint of your wallpaper, mostly dark."
+        case .clearDark: "See-through glass, like iOS's clear look, with light text."
+        case .clearLight: "See-through glass, like iOS's clear look, with dark text."
         }
     }
     /// Floats under the top of the screen as a rounded pill instead of growing out of the notch.
-    var floats: Bool { self == .floating || self == .light || self == .glassDark || self == .glassLight }
-    var isLight: Bool { self == .light || self == .glassLight }
+    var floats: Bool { self != .classic && self != .glass }
+    var isLight: Bool { self == .light || self == .glassLight || self == .clearLight }
+    /// So see-through enough that text needs a soft halo to stay readable over any wallpaper.
+    var isClear: Bool { self == .clearDark || self == .clearLight }
 }
 
 enum Accent: String, CaseIterable, Identifiable {

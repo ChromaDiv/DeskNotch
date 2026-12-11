@@ -32,7 +32,7 @@ struct ToolsView: View {
                 .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 let list = filter.isEmpty ? m.shortcuts.names : m.shortcuts.names.filter { $0.localizedCaseInsensitiveContains(filter) }
                 if m.shortcuts.names.isEmpty {
-                    Text("Shortcuts you make in the Shortcuts app show up here.").font(.system(size: 12)).foregroundStyle(.primary.opacity(0.5))
+                    Text("Shortcuts you make in the Shortcuts app show up here.").font(.system(size: 12)).foregroundStyle(.primary.opacity(0.62))
                         .padding(.top, 4)
                 } else {
                     ScrollView {
@@ -112,7 +112,7 @@ struct MirrorView: View {
                     .aspectRatio(16 / 9, contentMode: .fit)
             case .notDetermined:
                 VStack(spacing: 10) {
-                    Image(systemName: "web.camera.fill").font(.system(size: 26)).foregroundStyle(.primary.opacity(0.5))
+                    Image(systemName: "web.camera.fill").font(.system(size: 26)).foregroundStyle(.primary.opacity(0.62))
                     Button("Turn on the camera") {
                         AVCaptureDevice.requestAccess(for: .video) { _ in
                             DispatchQueue.main.async { status = AVCaptureDevice.authorizationStatus(for: .video) }

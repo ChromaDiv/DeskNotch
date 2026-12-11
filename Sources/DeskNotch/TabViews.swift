@@ -24,7 +24,7 @@ struct ShelfView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text("\(m.shelf.items.count) item\(m.shelf.items.count == 1 ? "" : "s") · drag out to use")
-                        .font(.system(size: 11.5, weight: .medium)).foregroundStyle(.primary.opacity(0.5))
+                        .font(.system(size: 11.5, weight: .medium)).foregroundStyle(.primary.opacity(0.62))
                     Spacer()
                     Button { m.shelf.airDrop(m.shelf.items) } label: { Label("AirDrop all", systemImage: "airplayaudio") }.buttonStyle(Chip())
                     Button("Clear") { m.shelf.clear() }.buttonStyle(Chip())
@@ -93,7 +93,7 @@ struct ClipboardView: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.primary.opacity(0.45))
+                Image(systemName: "magnifyingglass").foregroundStyle(.primary.opacity(0.6))
                 TextField("Search what you copied", text: $query).textFieldStyle(.plain).font(.system(size: 13))
                 Button { AppDelegate.shared.controller.grabText() } label: { Label("Text from screen", systemImage: "text.viewfinder") }
                     .buttonStyle(Chip()).help("Drag over any part of the screen to copy its text (⌃⌥O)")
@@ -104,7 +104,7 @@ struct ClipboardView: View {
 
             if shown.isEmpty {
                 Text(m.clipboard.clips.isEmpty ? "Things you copy show up here. Passwords from password managers are never kept." : "Nothing matches.")
-                    .font(.system(size: 12)).foregroundStyle(.primary.opacity(0.5)).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .font(.system(size: 12)).foregroundStyle(.primary.opacity(0.62)).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 2) {
@@ -142,7 +142,7 @@ struct ClipRow: View {
             } else {
                 if clip.pinned { Image(systemName: "pin.fill").foregroundStyle(m.accent(prefs)) }
                 Text(clip.date, format: .relative(presentation: .numeric, unitsStyle: .narrow))
-                    .font(.system(size: 10.5).monospacedDigit()).foregroundStyle(.primary.opacity(0.4))
+                    .font(.system(size: 10.5).monospacedDigit()).foregroundStyle(.primary.opacity(0.58))
             }
         }
         .font(.system(size: 11, weight: .semibold))
@@ -218,7 +218,7 @@ struct AskView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Ask \(prefs.provider.title) anything, translate, or do a quick sum").font(.system(size: 13, weight: .semibold))
             Text("Press ⌃⌥Space from any app. Sums like 1250*1.17 and 100 usd to pkr answer as you type.")
-                .font(.system(size: 12)).foregroundStyle(.primary.opacity(0.5))
+                .font(.system(size: 12)).foregroundStyle(.primary.opacity(0.62))
             if !m.ask.hasKey {
                 Button("Add your \(prefs.provider.title) key") { AppDelegate.shared.showSettings(tab: "ai") }.buttonStyle(Chip())
             }
@@ -243,7 +243,7 @@ struct AskView: View {
                             NSPasteboard.general.clearContents(); NSPasteboard.general.setString(msg.text, forType: .string)
                             m.flash("Copied")
                         } label: { Image(systemName: "doc.on.doc").font(.system(size: 11)) }
-                        .buttonStyle(Pressable()).foregroundStyle(.primary.opacity(0.5)).help("Copy")
+                        .buttonStyle(Pressable()).foregroundStyle(.primary.opacity(0.62)).help("Copy")
                     }
                 }
             }
@@ -351,7 +351,7 @@ struct FocusView: View {
         default:
             Text(m.focus.phase == .focus ? "Focus" : "Break").font(.system(size: 15, weight: .semibold))
             Text(m.focus.sessionsToday == 0 ? "No sessions yet today" : "\(m.focus.sessionsToday) done today")
-                .font(.system(size: 11.5)).foregroundStyle(.primary.opacity(0.5))
+                .font(.system(size: 11.5)).foregroundStyle(.primary.opacity(0.62))
             HStack(spacing: 8) {
                 Button(m.focus.running ? "Pause" : "Start") { m.focus.startPause() }.buttonStyle(Chip())
                 Button { m.focus.reset() } label: { Image(systemName: "arrow.counterclockwise") }.buttonStyle(Chip()).help("Reset")
@@ -363,7 +363,7 @@ struct FocusView: View {
     @ViewBuilder private var reminders: some View {
         if m.reminders.allowed {
             if !m.reminders.items.isEmpty {
-                Text("Reminders").font(.system(size: 11, weight: .semibold)).foregroundStyle(.primary.opacity(0.4)).padding(.top, 6).padding(.leading, 6)
+                Text("Reminders").font(.system(size: 11, weight: .semibold)).foregroundStyle(.primary.opacity(0.58)).padding(.top, 6).padding(.leading, 6)
                 ForEach(m.reminders.items) { r in
                     HStack(spacing: 9) {
                         Button { m.reminders.complete(r) } label: { Image(systemName: "circle").font(.system(size: 15)).foregroundStyle(r.color) }
@@ -371,7 +371,7 @@ struct FocusView: View {
                         Text(r.title).font(.system(size: 12.5)).lineLimit(1)
                         Spacer()
                         if let due = r.due, !Calendar.current.isDate(due, equalTo: Calendar.current.startOfDay(for: due), toGranularity: .minute) {
-                            Text(due, format: .dateTime.hour().minute()).font(.system(size: 10.5).monospacedDigit()).foregroundStyle(.primary.opacity(0.4))
+                            Text(due, format: .dateTime.hour().minute()).font(.system(size: 10.5).monospacedDigit()).foregroundStyle(.primary.opacity(0.58))
                         }
                     }
                     .padding(.horizontal, 6).padding(.vertical, 4)
@@ -423,16 +423,16 @@ struct TodoRow: View {
         HStack(spacing: 9) {
             Button { m.focus.toggle(todo) } label: {
                 Image(systemName: todo.done ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 15)).foregroundStyle(todo.done ? m.accent(prefs) : .primary.opacity(0.4))
+                    .font(.system(size: 15)).foregroundStyle(todo.done ? m.accent(prefs) : .primary.opacity(0.58))
                     .contentTransition(.symbolEffect(.replace))
             }
             .buttonStyle(Pressable())
-            Text(todo.text).font(.system(size: 12.5)).strikethrough(todo.done, color: .primary.opacity(0.4))
+            Text(todo.text).font(.system(size: 12.5)).strikethrough(todo.done, color: .primary.opacity(0.58))
                 .foregroundStyle(.primary.opacity(todo.done ? 0.4 : 0.9)).lineLimit(1)
             Spacer()
             if hover {
                 Button { m.focus.remove(todo) } label: { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)) }
-                    .buttonStyle(Pressable()).foregroundStyle(.primary.opacity(0.5))
+                    .buttonStyle(Pressable()).foregroundStyle(.primary.opacity(0.62))
             }
         }
         .padding(.horizontal, 6).frame(height: 28)

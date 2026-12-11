@@ -8,7 +8,7 @@ struct TodayView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             prayers
-            Rectangle().fill(.primary.opacity(0.08)).frame(height: 1)
+            if prefs.prayers { Rectangle().fill(.primary.opacity(0.08)).frame(height: 1) }
             water
         }
     }
@@ -63,7 +63,7 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(m.water.count) of \(prefs.waterGoal) glasses").font(.system(size: 13, weight: .semibold)).contentTransition(.numericText())
                 Text(prefs.waterEvery > 0 ? "Reminder every \(prefs.waterEvery) min" : "Reminders off · Settings")
-                    .font(.system(size: 11)).foregroundStyle(.primary.opacity(0.45))
+                    .font(.system(size: 11)).foregroundStyle(.primary.opacity(0.6))
             }
             Spacer(minLength: 6)
             HStack(spacing: 3) {

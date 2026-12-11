@@ -16,7 +16,7 @@ struct SettingsView: View {
             LiveSettings().tabItem { Label("Live", systemImage: "dot.radiowaves.left.and.right") }.tag("live")
             AboutView().tabItem { Label("About", systemImage: "info.circle") }.tag("about")
         }
-        .frame(width: 580, height: 620)
+        .frame(width: 580, height: 700)
     }
 }
 
@@ -150,6 +150,12 @@ struct StyleCard: View {
             .frame(width: 96, height: 36).shadow(radius: 4, y: 2).environment(\.colorScheme, .dark)
         case .glassLight: shape.fill(.ultraThinMaterial).overlay(shape.fill(.white.opacity(0.3))).overlay(shape.stroke(.white.opacity(0.8), lineWidth: 0.75))
             .frame(width: 96, height: 36).shadow(color: .black.opacity(0.2), radius: 4, y: 2).environment(\.colorScheme, .light)
+        case .glassBlack: shape.fill(.ultraThinMaterial).overlay(shape.fill(.black.opacity(0.65))).overlay(shape.stroke(.white.opacity(0.22), lineWidth: 0.75))
+            .frame(width: 96, height: 36).shadow(radius: 4, y: 2).environment(\.colorScheme, .dark)
+        case .clearDark: shape.fill(.black.opacity(0.14)).overlay(shape.stroke(.white.opacity(0.45), lineWidth: 0.75))
+            .frame(width: 96, height: 36).shadow(color: .black.opacity(0.15), radius: 4, y: 2)
+        case .clearLight: shape.fill(.white.opacity(0.18)).overlay(shape.stroke(.white.opacity(0.8), lineWidth: 0.75))
+            .frame(width: 96, height: 36).shadow(color: .black.opacity(0.12), radius: 4, y: 2)
         }
     }
 }

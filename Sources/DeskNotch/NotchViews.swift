@@ -71,6 +71,7 @@ struct NotchRoot: View {
                 }
             }
             .frame(width: size.width, height: size.height)
+            .modifier(Legible(style: prefs.style))
             .padding(.horizontal, flare)
             .clipShape(outline)
             if m.dropTargeted {
@@ -130,20 +131,50 @@ struct NotchRoot: View {
             outline.fill(Color(white: 0.975))
                 .overlay(outline.stroke(.black.opacity(0.08), lineWidth: 0.5))
                 .shadow(color: .black.opacity(m.expanded ? 0.22 : 0.14), radius: m.expanded ? 26 : 8, y: m.expanded ? 12 : 3)
-        case .glassDark, .glassLight:
-            let light = prefs.style == .glassLight
+        case .glassDark, .glassLight, .glassBlack, .clearDark, .clearLight:
+            let light = prefs.style.isLight
+            let clear = prefs.style.isClear
+            // How much colour is laid over the glass: clear looks keep just enough for text to sit on.
+            let tint: Color = switch prefs.style {
+            case .glassBlack: .black.opacity(0.62)
+            case .clearDark: .black.opacity(0.26)
+            case .clearLight: .white.opacity(0.3)
+            default: light ? .white.opacity(0.28) : .black.opacity(0.3)
+            }
             Group {
                 if #available(macOS 26.0, *) {
-                    Color.clear.glassEffect(.regular.tint(light ? .white.opacity(0.28) : .black.opacity(0.3)), in: outline)
+                    // Clear glass alone barely blurs what's behind it; a thin frost under it keeps text readable
+                    // over busy windows while the wallpaper's colour still comes through.
+                    if clear {
+                        ZStack {
+                            outline.fill(.ultraThinMaterial).opacity(0.85)
+                            Color.clear.glassEffect(.clear.tint(tint), in: outline)
+                        }
+                    }
+                    else { Color.clear.glassEffect(.regular.tint(tint), in: outline) }
                 } else {
-                    outline.fill(light ? .regularMaterial : .ultraThinMaterial)
-                        .overlay(outline.fill(light ? Color.white.opacity(0.3) : Color.black.opacity(0.3)))
+                    outline.fill(clear ? .ultraThinMaterial : light ? .regularMaterial : .ultraThinMaterial).overlay(outline.fill(tint))
                 }
             }
             // A hairline catch-light on the rim, as on the Mac's own glass.
             .overlay(outline.stroke(LinearGradient(colors: [.white.opacity(light ? 0.7 : 0.28), .white.opacity(light ? 0.25 : 0.06)],
                                                    startPoint: .top, endPoint: .bottom), lineWidth: 0.75))
             .shadow(color: .black.opacity(m.expanded ? (light ? 0.18 : 0.35) : 0.15), radius: m.expanded ? 26 : 8, y: m.expanded ? 12 : 3)
+        }
+    }
+}
+
+/// On the see-through looks, a soft halo behind every glyph keeps text readable over busy or same-coloured
+/// wallpaper; the other looks have enough of a backing already.
+struct Legible: ViewModifier {
+    var style: NotchStyle
+    func body(content: Content) -> some View {
+        if style.isClear {
+            content
+                .shadow(color: style.isLight ? .white.opacity(0.85) : .black.opacity(0.7), radius: 1.2)
+                .shadow(color: style.isLight ? .white.opacity(0.45) : .black.opacity(0.35), radius: 5)
+        } else {
+            content
         }
     }
 }
@@ -463,7 +494,7 @@ struct OpenNotch: View {
                     .font(.system(size: 12, weight: .semibold).monospacedDigit()).foregroundStyle(.primary.opacity(0.85))
             }
             Button { AppDelegate.shared.showSettings() } label: {
-                Image(systemName: "gearshape.fill").font(.system(size: 12, weight: .semibold)).foregroundStyle(.primary.opacity(0.55))
+                Image(systemName: "gearshape.fill").font(.system(size: 12, weight: .semibold)).foregroundStyle(.primary.opacity(0.66))
                     .frame(width: 24, height: 24).contentShape(Rectangle())
             }
             .buttonStyle(Pressable())

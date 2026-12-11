@@ -48,7 +48,7 @@ struct NowPlaying: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Nothing playing").font(.system(size: 15, weight: .semibold))
                     Text("Play something in Music or Spotify and it shows up here, with lyrics.")
-                        .font(.system(size: 12)).foregroundStyle(.primary.opacity(0.55)).fixedSize(horizontal: false, vertical: true)
+                        .font(.system(size: 12)).foregroundStyle(.primary.opacity(0.66)).fixedSize(horizontal: false, vertical: true)
                     Button("Open Music") { m.music.openPlayer() }.buttonStyle(Chip())
                 }
             }
@@ -84,7 +84,7 @@ struct Scrubber: View {
                 HStack {
                     Text(clock(pos)); Spacer(); Text("-" + clock(max(0, track.duration - pos)))
                 }
-                .font(.system(size: 9.5, weight: .medium).monospacedDigit()).foregroundStyle(.primary.opacity(0.45))
+                .font(.system(size: 9.5, weight: .medium).monospacedDigit()).foregroundStyle(.primary.opacity(0.6))
             }
         }
         .onHover { h in withAnimation(.snappy(duration: 0.2)) { hover = h } }
@@ -130,7 +130,7 @@ struct LyricLine: View {
                         .font(.system(size: 14, weight: .semibold)).foregroundStyle(m.accent(prefs))
                         .id("c\(i ?? -1)")
                         .transition(.asymmetric(insertion: .push(from: .bottom), removal: .push(from: .bottom)).combined(with: .opacity))
-                    Text(next).font(.system(size: 12, weight: .medium)).foregroundStyle(.primary.opacity(0.35))
+                    Text(next).font(.system(size: 12, weight: .medium)).foregroundStyle(.primary.opacity(0.55))
                         .id("n\(i ?? -1)")
                         .transition(.push(from: .bottom).combined(with: .opacity))
                 }
@@ -161,7 +161,7 @@ struct WeatherCard: View {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text("\(Int(t.rounded()))°").font(.system(size: 22, weight: .semibold).monospacedDigit())
                         if let h = m.weather.high, let l = m.weather.low {
-                            Text("\(Int(h.rounded()))° / \(Int(l.rounded()))°").font(.system(size: 11, weight: .medium).monospacedDigit()).foregroundStyle(.primary.opacity(0.5))
+                            Text("\(Int(h.rounded()))° / \(Int(l.rounded()))°").font(.system(size: 11, weight: .medium).monospacedDigit()).foregroundStyle(.primary.opacity(0.62))
                         }
                     }
                     Text("\(prefs.city) · \(m.weather.summary)").font(.system(size: 11.5)).foregroundStyle(.primary.opacity(0.6)).lineLimit(1)
@@ -213,7 +213,7 @@ struct MonthView: View {
             let cols = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
             LazyVGrid(columns: cols, spacing: 1) {
                 ForEach(0..<7, id: \.self) { i in
-                    Text(cal.veryShortWeekdaySymbols[(i + cal.firstWeekday - 1) % 7]).font(.system(size: 9, weight: .semibold)).foregroundStyle(.primary.opacity(0.35))
+                    Text(cal.veryShortWeekdaySymbols[(i + cal.firstWeekday - 1) % 7]).font(.system(size: 9, weight: .semibold)).foregroundStyle(.primary.opacity(0.55))
                 }
                 ForEach(0..<(lead + days), id: \.self) { i in
                     let d = i - lead + 1
@@ -241,7 +241,7 @@ struct UpNext: View {
     var body: some View {
         if !m.calendar.allowed {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Your next events can show here.").font(.system(size: 12)).foregroundStyle(.primary.opacity(0.55))
+                Text("Your next events can show here.").font(.system(size: 12)).foregroundStyle(.primary.opacity(0.66))
                 Button(m.calendar.asked ? "Allow in System Settings" : "Show my calendar") {
                     if m.calendar.asked {
                         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!)
@@ -252,22 +252,22 @@ struct UpNext: View {
         } else {
             VStack(alignment: .leading, spacing: 7) {
                 HStack {
-                    Text("Up next").font(.system(size: 11, weight: .semibold)).foregroundStyle(.primary.opacity(0.4))
+                    Text("Up next").font(.system(size: 11, weight: .semibold)).foregroundStyle(.primary.opacity(0.58))
                     Spacer()
                     if let showMonth {
                         Button(action: showMonth) { Label("Month", systemImage: "calendar").font(.system(size: 11, weight: .semibold)) }
-                            .buttonStyle(Pressable()).foregroundStyle(.primary.opacity(0.55))
+                            .buttonStyle(Pressable()).foregroundStyle(.primary.opacity(0.66))
                     }
                 }
                 if m.calendar.events.isEmpty {
-                    Text("Nothing this week").font(.system(size: 12)).foregroundStyle(.primary.opacity(0.5))
+                    Text("Nothing this week").font(.system(size: 12)).foregroundStyle(.primary.opacity(0.62))
                 }
                 ForEach(m.calendar.events.prefix(2)) { e in
                     HStack(spacing: 8) {
                         Capsule().fill(e.color).frame(width: 3, height: 26)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(e.title).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
-                            Text(when(e)).font(.system(size: 11).monospacedDigit()).foregroundStyle(.primary.opacity(0.5))
+                            Text(when(e)).font(.system(size: 11).monospacedDigit()).foregroundStyle(.primary.opacity(0.62))
                         }
                         Spacer(minLength: 4)
                         if let link = e.link {
