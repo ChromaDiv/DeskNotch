@@ -1,32 +1,40 @@
 import SwiftUI
 import Security
 
-enum NotchStyle: String, CaseIterable, Identifiable {
-    case classic, glass, floating, light, glassDark, glassLight, glassBlack, clearDark, clearLight
+/// Whether the notch grows out of the top edge (like the camera housing) or floats under it as a pill.
+enum NotchShape: String, CaseIterable, Identifiable {
+    case notch, pill
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
+}
+
+/// What the notch is made of.
+enum Theme: String, CaseIterable, Identifiable {
+    case black, white, frostedDark, frostedLight, glassDark, glassLight
     var id: String { rawValue }
     var title: String {
-        ["classic": "Classic", "glass": "Glass", "floating": "Floating", "light": "Light",
-         "glassDark": "Glass Dark", "glassLight": "Glass Light", "glassBlack": "Smoked Glass",
-         "clearDark": "Clear Dark", "clearLight": "Clear Light"][rawValue]!
+        ["black": "Black", "white": "White", "frostedDark": "Frosted Dark", "frostedLight": "Frosted Light",
+         "glassDark": "Glass Dark", "glassLight": "Glass Light"][rawValue]!
     }
     var detail: String {
         switch self {
-        case .classic: "Black, grows out of the notch as if it were part of it."
-        case .glass: "Frosted glass that lets your wallpaper through."
-        case .floating: "A dark pill that floats just under the top of the screen."
-        case .light: "A white pill, like the Mac's light menus and popovers."
-        case .glassDark: "A floating pill of dark Liquid Glass."
-        case .glassLight: "A floating pill of clear, light Liquid Glass."
-        case .glassBlack: "Deeply tinted glass: a hint of your wallpaper, mostly dark."
-        case .clearDark: "See-through glass, like iOS's clear look, with light text."
-        case .clearLight: "See-through glass, like iOS's clear look, with dark text."
+        case .black: "Solid black; on a MacBook it blends into the camera notch."
+        case .white: "Solid white with dark text."
+        case .frostedDark: "Thick frosted blur with a hint of your accent colour, Android-style."
+        case .frostedLight: "The light version of the frosted look."
+        case .glassDark: "Polished Liquid Glass, tinted dark, as in macOS."
+        case .glassLight: "Polished Liquid Glass, clear and light, as in macOS."
         }
     }
-    /// Floats under the top of the screen as a rounded pill instead of growing out of the notch.
-    var floats: Bool { self != .classic && self != .glass }
-    var isLight: Bool { self == .light || self == .glassLight || self == .clearLight }
-    /// So see-through enough that text needs a soft halo to stay readable over any wallpaper.
-    var isClear: Bool { self == .clearDark || self == .clearLight }
+    var isLight: Bool { self == .white || self == .frostedLight || self == .glassLight }
+}
+
+/// The shape and theme together, for the views that need both.
+struct Look: Equatable {
+    var shape: NotchShape
+    var theme: Theme
+    var floats: Bool { shape == .pill }
+    var isLight: Bool { theme.isLight }
 }
 
 enum Accent: String, CaseIterable, Identifiable {
@@ -71,7 +79,9 @@ enum Provider: String, CaseIterable, Identifiable {
     static let shared = Prefs()
     private let d = UserDefaults.standard
 
-    var style: NotchStyle { didSet { d.set(style.rawValue, forKey: "style") } }
+    var shape: NotchShape { didSet { d.set(shape.rawValue, forKey: "shape") } }
+    var theme: Theme { didSet { d.set(theme.rawValue, forKey: "theme") } }
+    var style: Look { Look(shape: shape, theme: theme) }
     var accent: Accent { didSet { d.set(accent.rawValue, forKey: "accent") } }
     /// Seconds the pointer rests on the notch before it opens.
     var openDelay: Double { didSet { d.set(openDelay, forKey: "openDelay") } }
@@ -120,7 +130,13 @@ enum Provider: String, CaseIterable, Identifiable {
                               "focusMinutes": 25, "breakMinutes": 5, "width": "compact", "leftWidget": "none", "rightWidget": "none",
                               "prayers": true, "prayerMethod": 1, "hanafiAsr": true, "prayerAlerts": true, "waterGoal": 8, "waterEvery": 0, "eventAlert": 10, "chargingAlert": true,
                               "levelHUD": true, "replaceHUD": false, "volumeClick": false, "downloads": true, "screenshots": true, "privacyDots": true, "capsLockAlert": true, "bluetoothAlert": true, "meetingPill": true])
-        style = NotchStyle(rawValue: d.string(forKey: "style")!) ?? .classic
+        // Looks before shape and theme were separate settings.
+        let old: [String: (NotchShape, Theme)] = ["classic": (.notch, .black), "glass": (.notch, .glassDark), "floating": (.pill, .black),
+            "light": (.pill, .white), "glassDark": (.pill, .glassDark), "glassLight": (.pill, .glassLight), "glassBlack": (.pill, .glassDark),
+            "clearDark": (.pill, .glassDark), "clearLight": (.pill, .glassLight)]
+        let was = old[d.string(forKey: "style") ?? ""]
+        shape = d.string(forKey: "shape").flatMap(NotchShape.init(rawValue:)) ?? was?.0 ?? .notch
+        theme = d.string(forKey: "theme").flatMap(Theme.init(rawValue:)) ?? was?.1 ?? .black
         accent = Accent(rawValue: d.string(forKey: "accent")!) ?? .sky
         openDelay = d.double(forKey: "openDelay")
         haptics = d.bool(forKey: "haptics")

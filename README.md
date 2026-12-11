@@ -21,7 +21,7 @@ Free and open source, from [MyMacLab](https://mymaclab.com). No account, no ads,
 - **Text from screen** (⌃⌥O): drag over anything on screen and its text is copied, recognised on the Mac.
 - **Closed-notch widgets**: weather, next prayer, time, battery or water beside the camera when nothing's playing.
 - **Pages**: swipe sideways with two fingers to move between pages; a mouse wheel over the top bar works too.
-- **Looks**: Classic (part of the notch), Glass, Floating, Light, Glass Dark or Glass Light (Liquid Glass); three pill widths (Compact, Medium, Large);
+- **Looks**: Notch or Pill shape, in six themes: Black, White, Frosted Dark, Frosted Light, Glass Dark, Glass Light; three pill widths (Compact, Medium, Large);
   six accents including one taken from the artwork.
 
 Works on Macs without a notch too: it draws its own at the top of the screen.

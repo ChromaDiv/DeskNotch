@@ -28,8 +28,12 @@ struct GeneralSettings: View {
         @Bindable var prefs = prefs
         Form {
             Section("Look") {
+                Picker("Shape", selection: $prefs.shape) { ForEach(NotchShape.allCases) { Text($0.title).tag($0) } }
+                    .pickerStyle(.segmented)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
-                    ForEach(NotchStyle.allCases) { s in StyleCard(style: s, selected: prefs.style == s) { withAnimation(.spring(response: 0.35)) { prefs.style = s } } }
+                    ForEach(Theme.allCases) { t in
+                        ThemeCard(theme: t, shape: prefs.shape, selected: prefs.theme == t) { withAnimation(.spring(response: 0.35)) { prefs.theme = t } }
+                    }
                 }
                 .padding(.vertical, 4)
                 Picker("Pill width", selection: $prefs.width) {
@@ -113,8 +117,9 @@ struct GeneralSettings: View {
     }
 }
 
-struct StyleCard: View {
-    var style: NotchStyle
+struct ThemeCard: View {
+    var theme: Theme
+    var shape: NotchShape
     var selected: Bool
     var pick: () -> Void
     @Local private var hover = false
@@ -124,39 +129,29 @@ struct StyleCard: View {
             VStack(spacing: 8) {
                 ZStack(alignment: .top) {
                     LinearGradient(colors: [Color(red: 0.36, green: 0.42, blue: 0.62), Color(red: 0.78, green: 0.5, blue: 0.5)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    preview.padding(.top, style.floats ? 5 : 0)
+                    let floats = shape == .pill
+                    ThemeFill(theme: theme, outline: NotchOutline(flare: floats ? 0 : 5, radius: floats ? 14 : 12, floating: floats), raised: false, accent: .accentColor)
+                        .overlay {
+                            HStack(spacing: 5) {
+                                Capsule().frame(width: 26, height: 4)
+                                Capsule().frame(width: 14, height: 4).opacity(0.5)
+                            }
+                            .foregroundStyle(theme.isLight ? Color.black.opacity(0.6) : Color.white.opacity(0.8))
+                        }
+                        .frame(width: floats ? 96 : 104, height: floats ? 32 : 38)
+                        .padding(.top, floats ? 6 : 0)
                 }
-                .frame(width: 140, height: 70)
+                .frame(width: 140, height: 64)
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 2.5))
-                Text(style.title).font(.callout.weight(selected ? .semibold : .regular))
+                Text(theme.title).font(.callout.weight(selected ? .semibold : .regular))
             }
             .scaleEffect(hover ? 1.03 : 1)
             .animation(.spring(response: 0.25), value: hover)
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
-        .help(style.detail)
-    }
-
-    @ViewBuilder private var preview: some View {
-        let shape = NotchOutline(flare: style.floats ? 0 : 5, radius: 12, floating: style.floats)
-        switch style {
-        case .classic: shape.fill(.black).frame(width: 100, height: 40)
-        case .glass: shape.fill(.ultraThinMaterial).overlay(shape.fill(.black.opacity(0.25))).frame(width: 100, height: 40)
-        case .floating: shape.fill(.black.opacity(0.92)).frame(width: 96, height: 36).shadow(radius: 4, y: 2)
-        case .light: shape.fill(Color(white: 0.975)).frame(width: 96, height: 36).shadow(color: .black.opacity(0.2), radius: 4, y: 2)
-        case .glassDark: shape.fill(.ultraThinMaterial).overlay(shape.fill(.black.opacity(0.3))).overlay(shape.stroke(.white.opacity(0.3), lineWidth: 0.75))
-            .frame(width: 96, height: 36).shadow(radius: 4, y: 2).environment(\.colorScheme, .dark)
-        case .glassLight: shape.fill(.ultraThinMaterial).overlay(shape.fill(.white.opacity(0.3))).overlay(shape.stroke(.white.opacity(0.8), lineWidth: 0.75))
-            .frame(width: 96, height: 36).shadow(color: .black.opacity(0.2), radius: 4, y: 2).environment(\.colorScheme, .light)
-        case .glassBlack: shape.fill(.ultraThinMaterial).overlay(shape.fill(.black.opacity(0.65))).overlay(shape.stroke(.white.opacity(0.22), lineWidth: 0.75))
-            .frame(width: 96, height: 36).shadow(radius: 4, y: 2).environment(\.colorScheme, .dark)
-        case .clearDark: shape.fill(.black.opacity(0.14)).overlay(shape.stroke(.white.opacity(0.45), lineWidth: 0.75))
-            .frame(width: 96, height: 36).shadow(color: .black.opacity(0.15), radius: 4, y: 2)
-        case .clearLight: shape.fill(.white.opacity(0.18)).overlay(shape.stroke(.white.opacity(0.8), lineWidth: 0.75))
-            .frame(width: 96, height: 36).shadow(color: .black.opacity(0.12), radius: 4, y: 2)
-        }
+        .help(theme.detail)
     }
 }
 
