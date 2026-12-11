@@ -88,6 +88,7 @@ struct Toast: Equatable { var text: String; var icon: String }
 
     /// Width of each side of the closed notch, beside the camera.
     var earWidth: CGFloat {
+        if hasNotch { return 0 } // On a MacBook's camera notch the closed notch stays exactly the notch's size.
         if toast != nil { return 96 }
         switch activity {
         case .music: return 40

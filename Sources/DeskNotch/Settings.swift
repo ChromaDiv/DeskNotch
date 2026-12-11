@@ -33,7 +33,7 @@ struct GeneralSettings: View {
                 .padding(.vertical, 4)
                 Picker("Pill width", selection: $prefs.width) { ForEach(NotchWidth.allCases) { Text($0.title).tag($0) } }
                     .pickerStyle(.segmented)
-                    .help("How wide the closed notch is on a screen without a camera notch.")
+                    .help("How wide the closed notch is on a screen without a camera notch. On a MacBook's notch it matches the notch.")
                 LabeledContent("Accent") {
                     HStack(spacing: 10) {
                         ForEach(Accent.allCases) { a in
