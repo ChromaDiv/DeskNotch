@@ -19,8 +19,9 @@ final class NotchPanel: NSPanel {
     }
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
-    /// Whether it has the keyboard.
-    var hasKeyboard: Bool { isKeyWindow }
+    /// Whether you're typing in it: something unsent in a text field. (The panel is key whenever it's open,
+    /// so being key alone means nothing.)
+    var hasKeyboard: Bool { isKeyWindow && !((firstResponder as? NSTextView)?.string.isEmpty ?? true) }
 }
 
 /// Clicks land on the notch's buttons straight away, without a first click just to activate the panel.
@@ -50,6 +51,8 @@ final class NotchController {
     private let screenshots = ScreenshotWatcher()
     private let bluetooth = BluetoothWatcher()
     private var pull: CGFloat = 0
+    /// Opened with the Ask shortcut: stays open until you close it, wherever the pointer is.
+    private var askSession = false
 
     static let margin: CGFloat = 24 // room for the shadow around the open notch
 
@@ -186,7 +189,7 @@ final class NotchController {
                 touch(false)
             }
         } else {
-            let keep = panel.hasKeyboard || model.ask.streaming || dragging || holdUntil > Date()
+            let keep = panel.hasKeyboard || askSession || model.ask.streaming || dragging || holdUntil > Date()
             if openRect.contains(p) || keep { closeWork?.cancel(); closeWork = nil }
             else if closeWork == nil {
                 let w = DispatchWorkItem { [weak self] in self?.close() }
@@ -224,14 +227,16 @@ final class NotchController {
     func close() {
         closeWork = nil; openWork?.cancel(); openWork = nil
         guard model.expanded else { return }
+        askSession = false
         withAnimation(Motion.close) { model.expanded = false; model.drag = 0 }
         panel.ignoresMouseEvents = true
-        if panel.hasKeyboard { panel.orderOut(nil); panel.orderFrontRegardless() } // hand typing back to your app
+        if panel.isKeyWindow { panel.orderOut(nil); panel.orderFrontRegardless() } // hand typing back to your app
     }
 
     func toggleAsk() {
-        if model.expanded && model.tab == .ask && panel.hasKeyboard { close(); return }
+        if model.expanded && model.tab == .ask && askSession { close(); return }
         open(.ask)
+        askSession = true
         panel.makeKey()
         model.focusAsk += 1
     }
@@ -306,7 +311,7 @@ final class NotchController {
     private func peek(_ tab: Tab) {
         open(tab)
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
-            guard let self, !self.openRect.contains(NSEvent.mouseLocation), !self.panel.hasKeyboard else { return }
+            guard let self, !self.openRect.contains(NSEvent.mouseLocation), !self.panel.hasKeyboard, !self.askSession else { return }
             self.close()
         }
     }

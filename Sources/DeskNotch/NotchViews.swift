@@ -732,32 +732,32 @@ struct BatteryRing: View {
     }
 }
 
-/// Faint arrows at the left and right edges while the pointer is over the notch, to step between pages.
+/// Faint arrows at the left and right edges to step between pages. Only the arrows take clicks: the space between
+/// them must never sit over the page's own buttons.
 struct EdgeArrows: View {
     @Environment(NotchModel.self) private var m
-    @Local private var hover = false
 
     var body: some View {
         let all = m.tabs, i = all.firstIndex(of: m.tab) ?? 0
-        HStack {
+        HStack(spacing: 0) {
             arrow("chevron.left", step: -1, shown: i > 0)
-            Spacer()
+            Color.clear.allowsHitTesting(false)
             arrow("chevron.right", step: 1, shown: i < all.count - 1)
         }
-        .padding(.horizontal, 4)
+        .padding(.horizontal, 3)
         .padding(.top, 20)
-        .onHover { h in withAnimation(.easeOut(duration: 0.2)) { hover = h } }
-        .allowsHitTesting(true)
     }
 
-    private func arrow(_ name: String, step: Int, shown: Bool) -> some View {
-        Button { m.page(step) } label: {
-            Image(systemName: name).font(.system(size: 11, weight: .bold)).foregroundStyle(.primary.opacity(0.45))
-                .frame(width: 16, height: 44).contentShape(Rectangle())
+    @ViewBuilder private func arrow(_ name: String, step: Int, shown: Bool) -> some View {
+        if shown {
+            Button { m.page(step) } label: {
+                Image(systemName: name).font(.system(size: 10, weight: .bold)).foregroundStyle(.primary.opacity(0.3))
+                    .frame(width: 14, height: 40).contentShape(Rectangle())
+            }
+            .buttonStyle(Pressable())
+        } else {
+            Color.clear.frame(width: 14).allowsHitTesting(false)
         }
-        .buttonStyle(Pressable())
-        .opacity(hover && shown ? 1 : 0)
-        .disabled(!shown)
     }
 }
 
