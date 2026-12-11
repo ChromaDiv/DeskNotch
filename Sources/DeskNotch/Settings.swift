@@ -16,7 +16,7 @@ struct SettingsView: View {
             LiveSettings().tabItem { Label("Live", systemImage: "dot.radiowaves.left.and.right") }.tag("live")
             AboutView().tabItem { Label("About", systemImage: "info.circle") }.tag("about")
         }
-        .frame(width: 580, height: 700)
+        .frame(width: 580, height: 790)
     }
 }
 

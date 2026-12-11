@@ -103,7 +103,8 @@ struct NotchRoot: View {
 
     private func background(_ outline: NotchOutline) -> some View {
         ThemeFill(theme: prefs.theme, outline: outline, raised: m.expanded, accent: m.accent(prefs),
-                  wash: m.expanded && m.tab == .home && m.music.artwork != nil ? m.music.tint : nil)
+                  wash: m.expanded && m.tab == .home && m.music.artwork != nil && prefs.theme != .vinyl ? m.music.tint : nil,
+                  spinning: m.music.playing)
     }
 }
 
@@ -116,6 +117,8 @@ struct ThemeFill: View {
     var accent: Color
     /// A soft wash of the artwork's colour behind the Music page.
     var wash: Color? = nil
+    /// Music is playing (Vinyl's sheen turns only then).
+    var spinning = false
 
     var body: some View {
         surface
@@ -132,8 +135,8 @@ struct ThemeFill: View {
         switch theme {
         case .black:
             outline.fill(.black).overlay(outline.stroke(.white.opacity(0.07), lineWidth: 0.5))
-        case .white:
-            outline.fill(Color(white: 0.985)).overlay(outline.stroke(.black.opacity(0.08), lineWidth: 0.5))
+        case .porcelain:
+            PorcelainSurface(outline: outline)
         case .frostedDark, .frostedLight:
             // Android's frosted panels: a heavy, even blur, flat (no rim highlight), toned with the accent colour.
             let light = theme == .frostedLight
@@ -154,7 +157,7 @@ struct ThemeFill: View {
             .environment(\.colorScheme, light ? .light : .dark)
             .overlay(outline.stroke(LinearGradient(colors: [.white.opacity(light ? 0.8 : 0.32), .white.opacity(light ? 0.25 : 0.06)],
                                                    startPoint: .top, endPoint: .bottom), lineWidth: 0.75))
-        case .glow, .nebula, .pearl:
+        case .glow, .nebula, .pearl, .vinyl, .ember, .lagoon:
             // Moves only while open (raised); closed it's a still frame, so it costs nothing at rest.
             // Slow drifts need few frames; the Glow rim moves faster so it gets more.
             TimelineView(.animation(minimumInterval: theme == .glow ? 1 / 24 : 1 / 12, paused: !raised)) { ctx in
@@ -162,6 +165,9 @@ struct ThemeFill: View {
                 switch theme {
                 case .glow: GlowSurface(outline: outline, t: t, raised: raised)
                 case .nebula: NebulaSurface(outline: outline, t: t)
+                case .vinyl: VinylSurface(outline: outline, t: t, spinning: raised && spinning)
+                case .ember: EmberSurface(outline: outline, t: t)
+                case .lagoon: LagoonSurface(outline: outline, t: t)
                 default: PearlSurface(outline: outline, t: t)
                 }
             }
@@ -223,6 +229,97 @@ struct NebulaSurface: View {
             }
             outline.fill(.black.opacity(0.3))
             outline.stroke(.white.opacity(0.12), lineWidth: 0.75)
+        }
+    }
+}
+
+/// Glazed white ceramic: a cobalt double rim like the border of a fine plate, and a gloss across the top.
+struct PorcelainSurface: View {
+    var outline: NotchOutline
+    static let cobalt = Color(red: 0.12, green: 0.31, blue: 0.85)
+
+    var body: some View {
+        ZStack {
+            outline.fill(LinearGradient(colors: [Color(red: 0.975, green: 0.978, blue: 0.985), Color(red: 0.93, green: 0.94, blue: 0.955)],
+                                        startPoint: .top, endPoint: .bottom))
+            outline.fill(LinearGradient(colors: [.white, .white.opacity(0)], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.4)))
+            outline.stroke(Self.cobalt, lineWidth: 2)
+            outline.stroke(Self.cobalt.opacity(0.35), lineWidth: 1).padding(5)
+        }
+    }
+}
+
+/// A record: fine grooves centred behind the artwork, and a light sheen that turns while music plays.
+struct VinylSurface: View {
+    var outline: NotchOutline
+    var t: Double
+    var spinning: Bool
+
+    var body: some View {
+        ZStack {
+            outline.fill(Color(red: 0.06, green: 0.06, blue: 0.065))
+            Canvas { ctx, size in
+                let c = CGPoint(x: 72, y: size.height * 0.52)
+                var r: CGFloat = 52
+                while r < size.width * 1.1 {
+                    ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)),
+                               with: .color(.white.opacity(r.truncatingRemainder(dividingBy: 18) < 3 ? 0.06 : 0.03)), lineWidth: 0.6)
+                    r += 3
+                }
+            }
+            .clipShape(outline)
+            // The sheen: two soft light wedges catching on the grooves.
+            AngularGradient(colors: [.clear, .white.opacity(0.09), .clear, .clear, .white.opacity(0.06), .clear],
+                            center: UnitPoint(x: 0.11, y: 0.52), angle: .degrees(spinning ? t * 40 : 20))
+                .clipShape(outline)
+            outline.stroke(.white.opacity(0.1), lineWidth: 0.75)
+        }
+        .drawingGroup()
+    }
+}
+
+/// Charcoal with heat rising from the bottom edge, slowly breathing.
+struct EmberSurface: View {
+    var outline: NotchOutline
+    var t: Double
+
+    var body: some View {
+        let breath = 0.5 + 0.12 * sin(t * 0.9) + 0.05 * sin(t * 2.3)
+        ZStack {
+            outline.fill(Color(red: 0.08, green: 0.067, blue: 0.063))
+            outline.fill(RadialGradient(colors: [Color(red: 1, green: 0.48, blue: 0.1).opacity(breath), Color(red: 1, green: 0.24, blue: 0.18).opacity(breath * 0.5), .clear],
+                                        center: UnitPoint(x: 0.5 + 0.08 * sin(t * 0.3), y: 1.35), startRadius: 10, endRadius: 330))
+            outline.fill(LinearGradient(colors: [.clear, Color(red: 1, green: 0.55, blue: 0.2).opacity(breath * 0.35)], startPoint: .center, endPoint: .bottom))
+            outline.stroke(LinearGradient(colors: [.white.opacity(0.06), Color(red: 1, green: 0.5, blue: 0.2).opacity(0.5)], startPoint: .top, endPoint: .bottom), lineWidth: 0.9)
+        }
+        .drawingGroup()
+    }
+}
+
+/// Deep teal water with soft patches of sunlight drifting across, like light on a lagoon floor.
+struct LagoonSurface: View {
+    var outline: NotchOutline
+    var t: Double
+
+    var body: some View {
+        ZStack {
+            outline.fill(LinearGradient(colors: [Color(red: 0.02, green: 0.3, blue: 0.34), Color(red: 0.01, green: 0.16, blue: 0.22)],
+                                        startPoint: .top, endPoint: .bottom))
+            ZStack {
+                ForEach(0..<4, id: \.self) { i in
+                    let d = Double(i)
+                    Ellipse()
+                        .fill(Color(red: 0.45, green: 0.95, blue: 0.88).opacity(0.22))
+                        .frame(width: 200, height: 70)
+                        .rotationEffect(.degrees(20 * sin(t * 0.2 + d)))
+                        .offset(x: 260 * sin(t * (0.11 + d * 0.03) + d * 1.7), y: 40 * cos(t * (0.17 + d * 0.02) + d))
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity) // fill the notch, or the GPU pass crops to one ripple
+            .blur(radius: 26)
+            .drawingGroup()
+            .clipShape(outline)
+            outline.stroke(LinearGradient(colors: [Color(red: 0.6, green: 1, blue: 0.95).opacity(0.45), .white.opacity(0.06)], startPoint: .top, endPoint: .bottom), lineWidth: 0.8)
         }
     }
 }
