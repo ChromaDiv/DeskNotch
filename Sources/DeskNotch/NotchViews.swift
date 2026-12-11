@@ -650,7 +650,7 @@ struct OpenNotch: View {
             .transition(.asymmetric(insertion: .depth(x: 64 * m.direction, blur: 8, scale: 0.98),
                                     removal: .depth(x: -40 * m.direction, blur: 6, scale: 0.98)))
             .offset(x: m.bounce + m.drag)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             .padding(.horizontal, 26)
             .padding(.top, 12)
             .padding(.bottom, 6)

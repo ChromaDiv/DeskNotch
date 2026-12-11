@@ -115,6 +115,8 @@ struct ClipboardView: View {
                     }
                 }
                 .scrollIndicators(.never)
+                // Rows fade out at the bottom instead of being cut, hinting there's more to scroll.
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0.7), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
             }
         }
     }

@@ -21,21 +21,6 @@ enum Tab: String, CaseIterable, Identifiable {
         case .mirror: "web.camera.fill"
         }
     }
-    /// The open notch's height for this tab, below the top bar.
-    var bodyHeight: CGFloat {
-        switch self {
-        case .home: 182
-        case .today: 140
-        case .day: 118
-        case .water: 132
-        case .shelf: 150
-        case .clipboard: 236
-        case .ask: 250
-        case .focus: 132
-        case .tools: 168
-        case .mirror: 200
-        }
-    }
 }
 
 /// The app's motion, in one place. The pill answers your pointer at once (a springy swell, like a press),
@@ -164,18 +149,10 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
         CGSize(width: closedBase + earWidth * 2 + (touched ? 14 : 0), height: notch.height + (touched ? 4 : 0))
     }
 
-    /// Each page is as tall as what's on it: Home without lyrics, a short clipboard, an empty Ask and a single
-    /// row of shelf files all take less room, and grow as they fill.
-    var bodyHeight: CGFloat {
-        switch tab {
-        case .home: return lyrics.lines.isEmpty || !Prefs.shared.showLyrics ? 112 : 142
-        case .clipboard: return min(232, 82 + CGFloat(max(2, min(clipboard.clips.count, 5))) * 34)
-        case .ask: return ask.messages.isEmpty && ask.error == nil ? 142 : 250
-        case .shelf: return shelf.items.count > 6 ? 250 : 150
-
-        default: return tab.bodyHeight
-        }
-    }
+    /// Every page shares one height, so the notch keeps still as you move between pages. Short pages sit centred;
+    /// long ones (clipboard, Ask, shelf, shortcuts) scroll inside it.
+    static let pageHeight: CGFloat = 140
+    var bodyHeight: CGFloat { Self.pageHeight }
 
     var openSize: CGSize {
         CGSize(width: openWidth, height: max(notch.height, Self.barHeight) + bodyHeight + Self.dotsHeight + (Prefs.shared.style.floats ? Self.floatInset : 0))
