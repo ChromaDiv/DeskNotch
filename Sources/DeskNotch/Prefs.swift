@@ -99,7 +99,7 @@ enum Provider: String, CaseIterable, Identifiable {
         d.register(defaults: ["style": "classic", "accent": "sky", "openDelay": 0.04, "haptics": true, "showLyrics": true,
                               "provider": "claude", "claudeModel": "claude-opus-5-5", "geminiModel": "gemini-flash-latest",
                               "translateTo": "English", "city": "", "lat": 0.0, "lon": 0.0, "clipLimit": 100,
-                              "focusMinutes": 25, "breakMinutes": 5, "width": "large", "leftWidget": "none", "rightWidget": "none",
+                              "focusMinutes": 25, "breakMinutes": 5, "width": "compact", "leftWidget": "none", "rightWidget": "none",
                               "prayers": true, "prayerMethod": 1, "hanafiAsr": true, "prayerAlerts": true, "waterGoal": 8, "waterEvery": 0, "eventAlert": 10, "chargingAlert": true])
         style = NotchStyle(rawValue: d.string(forKey: "style")!) ?? .classic
         accent = Accent(rawValue: d.string(forKey: "accent")!) ?? .sky
@@ -116,7 +116,7 @@ enum Provider: String, CaseIterable, Identifiable {
         clipLimit = d.integer(forKey: "clipLimit")
         focusMinutes = d.integer(forKey: "focusMinutes")
         breakMinutes = d.integer(forKey: "breakMinutes")
-        width = NotchWidth(rawValue: d.string(forKey: "width")!) ?? .large
+        width = NotchWidth(rawValue: d.string(forKey: "width")!) ?? .compact
         leftWidget = Widget(rawValue: d.string(forKey: "leftWidget")!) ?? .none
         rightWidget = Widget(rawValue: d.string(forKey: "rightWidget")!) ?? .none
         prayers = d.bool(forKey: "prayers")
