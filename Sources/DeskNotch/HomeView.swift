@@ -5,10 +5,7 @@ struct HomeView: View {
     var ns: Namespace.ID
 
     var body: some View {
-        HStack(alignment: .top, spacing: 32) {
-            NowPlaying(ns: ns).frame(width: min(350, m.openWidth - 270))
-            RightColumn().frame(maxWidth: .infinity, alignment: .leading)
-        }
+        NowPlaying(ns: ns).frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -19,33 +16,33 @@ struct NowPlaying: View {
 
     var body: some View {
         if let track = m.music.track {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 14) {
-                    Artwork(image: m.music.artwork, size: 78, corner: 14)
-                        .matchedGeometryEffect(id: "art", in: ns)
-                        .shadow(color: m.music.tint.opacity(0.45), radius: 16, y: 6)
-                        .scaleEffect(m.music.playing ? 1 : 0.93)
-                        .animation(.spring(response: 0.4, dampingFraction: 0.6), value: m.music.playing)
-                        .onTapGesture { m.music.openPlayer() }
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(LyricsService.cleanTitle(track.title)).font(.system(size: 15, weight: .semibold)).lineLimit(1).help(track.title)
-                            .contentTransition(.opacity)
-                        Text(track.artist).font(.system(size: 12.5)).foregroundStyle(.primary.opacity(0.6)).lineLimit(1)
-                        Spacer(minLength: 6)
+            HStack(alignment: .top, spacing: 22) {
+                Artwork(image: m.music.artwork, size: 92, corner: 18)
+                    .matchedGeometryEffect(id: "art", in: ns)
+                    .shadow(color: m.music.tint.opacity(0.5), radius: 18, y: 6)
+                    .scaleEffect(m.music.playing ? 1 : 0.94)
+                    .animation(.spring(response: 0.4, dampingFraction: 0.6), value: m.music.playing)
+                    .onTapGesture { m.music.openPlayer() }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(LyricsService.cleanTitle(track.title)).font(.system(size: 17, weight: .bold)).lineLimit(1).help(track.title)
+                        .contentTransition(.opacity)
+                    Text(track.artist).font(.system(size: 13)).foregroundStyle(.primary.opacity(0.6)).lineLimit(1)
+                    Spacer(minLength: 8)
+                    HStack(spacing: 18) {
                         Scrubber(track: track)
-                        Controls()
+                        Controls().fixedSize()
                     }
-                    .frame(height: 78)
+                    if prefs.showLyrics && !m.lyrics.lines.isEmpty { LyricLine().padding(.top, 8) }
                 }
-                if prefs.showLyrics { LyricLine() }
+                .frame(minHeight: 92)
             }
             .id(track.key)
             .transition(.blurReplace)
         } else {
-            HStack(spacing: 14) {
-                Artwork(image: nil, size: 78, corner: 14)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Nothing playing").font(.system(size: 15, weight: .semibold))
+            HStack(spacing: 22) {
+                Artwork(image: nil, size: 92, corner: 18)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Nothing playing").font(.system(size: 17, weight: .bold))
                     Button("Open Music") { m.music.openPlayer() }.buttonStyle(Chip())
                 }
             }
@@ -160,6 +157,51 @@ struct WeatherCard: View {
     }
 }
 
+/// Today: the weather, big, and what's next on your calendar (or the month).
+struct DayView: View {
+    @Environment(NotchModel.self) private var m
+    @Environment(Prefs.self) private var prefs
+    @Local private var month = false
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 32) {
+            WeatherHero().frame(width: 220, alignment: .leading)
+            Group {
+                if month { MonthView(close: { withAnimation(.snappy) { month = false } }).transition(.blurReplace) }
+                else { UpNext(showMonth: { withAnimation(.snappy) { month = true } }) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .animation(.snappy, value: month)
+    }
+}
+
+struct WeatherHero: View {
+    @Environment(NotchModel.self) private var m
+    @Environment(Prefs.self) private var prefs
+
+    var body: some View {
+        if prefs.city.isEmpty {
+            Button { AppDelegate.shared.showSettings(tab: "weather") } label: { Label("Add your city", systemImage: "cloud.sun.fill") }
+                .buttonStyle(Chip())
+        } else if let t = m.weather.temp {
+            HStack(spacing: 14) {
+                Image(systemName: m.weather.symbol).symbolRenderingMode(prefs.style.isLight ? .hierarchical : .multicolor).font(.system(size: 36))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(Int(t.rounded()))°").font(.system(size: 40, weight: .bold).monospacedDigit())
+                    Text(m.weather.summary).font(.system(size: 13, weight: .medium)).foregroundStyle(.primary.opacity(0.7))
+                    if let h = m.weather.high, let l = m.weather.low {
+                        Text("\(prefs.city) · \(Int(h.rounded()))° / \(Int(l.rounded()))°").font(.system(size: 11.5).monospacedDigit())
+                            .foregroundStyle(.primary.opacity(0.55)).lineLimit(1)
+                    }
+                }
+            }
+        } else {
+            ProgressView().controlSize(.small)
+        }
+    }
+}
+
 /// Weather and Up next, or the month at a glance (click "Month").
 struct RightColumn: View {
     @Environment(NotchModel.self) private var m
@@ -229,14 +271,17 @@ struct UpNext: View {
 
     var body: some View {
         if !m.calendar.allowed {
-            EmptyView()
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Your calendar isn't connected").font(.system(size: 12.5)).foregroundStyle(.primary.opacity(0.6))
+                Button("Connect") { m.calendar.request() }.buttonStyle(Chip())
+            }
         } else {
             VStack(alignment: .leading, spacing: 7) {
                 if m.calendar.events.isEmpty {
                     Text("Nothing this week").font(.system(size: 12)).foregroundStyle(.primary.opacity(0.62))
                         .onTapGesture { showMonth?() }
                 }
-                ForEach(m.calendar.events.prefix(1)) { e in
+                ForEach(m.calendar.events.prefix(3)) { e in
                     HStack(spacing: 8) {
                         Capsule().fill(e.color).frame(width: 3, height: 26)
                         VStack(alignment: .leading, spacing: 1) {
@@ -272,11 +317,17 @@ struct UpNext: View {
 /// A small rounded button for secondary actions.
 struct Chip: ButtonStyle {
     var compact = false
+    /// A filled, coloured chip for the page's main action.
+    var fill: Color? = nil
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 12, weight: .semibold))
-            .padding(.horizontal, compact ? 8 : 11).padding(.vertical, 6)
-            .background(.primary.opacity(configuration.isPressed ? 0.2 : 0.1), in: Capsule())
+            .foregroundStyle(fill == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(Color.white))
+            .padding(.horizontal, compact ? 8 : fill == nil ? 11 : 14).padding(.vertical, 6)
+            .background {
+                if let fill { Capsule().fill(fill.gradient).brightness(configuration.isPressed ? -0.08 : 0) }
+                else { Capsule().fill(.primary.opacity(configuration.isPressed ? 0.2 : 0.1)) }
+            }
             .scaleEffect(configuration.isPressed ? 0.95 : 1)
             .animation(.spring(response: 0.2, dampingFraction: 0.6), value: configuration.isPressed)
     }

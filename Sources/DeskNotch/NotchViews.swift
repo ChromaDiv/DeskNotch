@@ -422,24 +422,25 @@ struct OpenNotch: View {
     @Environment(Prefs.self) private var prefs
     var close: () -> Void
     var ns: Namespace.ID
-    @Namespace private var tabNS
-
+    
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                tabs.frame(maxWidth: .infinity, alignment: .leading)
+                title.frame(maxWidth: .infinity, alignment: .leading)
                 Color.clear.frame(width: m.notch.width)
                 status.frame(maxWidth: .infinity, alignment: .trailing)
             }
             .frame(height: max(m.notch.height, NotchModel.barHeight))
-            // A floating pill's round corners would clip the first and last icons: sit them lower and further in.
+            // A floating pill's round corners would clip the title and buttons: sit them lower and further in.
             .padding(.top, prefs.style.floats ? NotchModel.floatInset : 0)
-            .padding(.horizontal, prefs.style.floats ? 20 : 14)
+            .padding(.horizontal, prefs.style.floats ? 26 : 22)
 
             ZStack {
                 switch m.tab {
                 case .home: HomeView(ns: ns)
-                case .today: TodayView()
+                case .day: DayView()
+                case .today: PrayerView()
+                case .water: WaterView()
                 case .shelf: ShelfView()
                 case .clipboard: ClipboardView()
                 case .ask: AskView(close: close)
@@ -453,31 +454,45 @@ struct OpenNotch: View {
                                     removal: .depth(x: -40 * m.direction, blur: 6, scale: 0.98)))
             .offset(x: m.bounce + m.drag)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .padding(.horizontal, 20)
-            .padding(.top, 16)
-            .padding(.bottom, 16)
+            .padding(.horizontal, 26)
+            .padding(.top, 12)
+            .padding(.bottom, 6)
+
+            dots.frame(height: NotchModel.dotsHeight, alignment: .top)
         }
     }
 
-    private var tabs: some View {
-        HStack(spacing: 4) {
+    /// The page's name; Today shows the date instead.
+    private var title: some View {
+        Group {
+            if m.tab == .day {
+                TimelineView(.everyMinute) { ctx in Text(ctx.date, format: .dateTime.weekday(.wide).day().month(.wide)) }
+            } else {
+                Text(m.tab.title)
+            }
+        }
+        .font(.system(size: 16, weight: .bold))
+        .id(m.tab)
+        .transition(.depth(x: 10 * m.direction, blur: 4, scale: 0.98))
+        .lineLimit(1)
+    }
+
+    /// One dot per page; the current one stretches into a bar. Click to go, hover for the name.
+    private var dots: some View {
+        HStack(spacing: 5) {
             ForEach(m.tabs) { t in
                 Button { m.go(t) } label: {
-                    Image(systemName: t.icon)
-                        .font(.system(size: 12.5, weight: m.tab == t ? .semibold : .regular))
-                        .foregroundStyle(m.tab == t ? m.accent(prefs) : .primary.opacity(0.5))
-                        .frame(width: 28, height: 24)
-                        .background {
-                            if m.tab == t {
-                                Capsule().fill(m.accent(prefs).opacity(0.18)).matchedGeometryEffect(id: "tab", in: tabNS)
-                            }
-                        }
+                    Capsule()
+                        .fill(m.tab == t ? AnyShapeStyle(.primary.opacity(0.9)) : AnyShapeStyle(.primary.opacity(0.28)))
+                        .frame(width: m.tab == t ? 18 : 6, height: 6)
+                        .padding(.vertical, 6).padding(.horizontal, 1)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(Pressable())
+                .buttonStyle(.plain)
                 .help(t.title)
             }
         }
+        .animation(Motion.page, value: m.tab)
     }
 
     private var status: some View {

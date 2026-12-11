@@ -1,16 +1,18 @@
 import SwiftUI
 
 enum Tab: String, CaseIterable, Identifiable {
-    case home, today, shelf, clipboard, ask, focus, tools, mirror
+    case home, day, today, water, shelf, clipboard, ask, focus, tools, mirror
     var id: String { rawValue }
     var title: String {
-        ["home": "Home", "today": "Today", "shelf": "Shelf", "clipboard": "Clipboard", "ask": "Ask", "focus": "Focus",
+        ["home": "Music", "day": "Today", "today": "Prayer", "water": "Water", "shelf": "Shelf", "clipboard": "Clipboard", "ask": "Ask", "focus": "Focus",
          "tools": "Tools", "mirror": "Mirror"][rawValue]!
     }
     var icon: String {
         switch self {
-        case .home: "house.fill"
-        case .today: "sun.horizon.fill"
+        case .home: "music.note"
+        case .day: "calendar"
+        case .today: "moon.stars.fill"
+        case .water: "drop.fill"
         case .shelf: "tray.full.fill"
         case .clipboard: "doc.on.clipboard.fill"
         case .ask: "sparkles"
@@ -23,11 +25,13 @@ enum Tab: String, CaseIterable, Identifiable {
     var bodyHeight: CGFloat {
         switch self {
         case .home: 182
-        case .today: 160
+        case .today: 140
+        case .day: 118
+        case .water: 132
         case .shelf: 150
         case .clipboard: 236
         case .ask: 250
-        case .focus: 166
+        case .focus: 132
         case .tools: 168
         case .mirror: 200
         }
@@ -84,7 +88,7 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
     var toast: Toast?
     /// The pages switched on in Settings, in order; never empty.
     var tabs: [Tab] {
-        let on = Tab.allCases.filter { !Prefs.shared.hiddenTabs.contains($0.rawValue) }
+        let on = Tab.allCases.filter { !Prefs.shared.hiddenTabs.contains($0.rawValue) && ($0 != .today || Prefs.shared.prayers) }
         return on.isEmpty ? [.home] : on
     }
     /// Focus page: 0 focus timer, 1 countdown timer, 2 stopwatch.
@@ -110,6 +114,8 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
 
     static let barHeight: CGFloat = 34
     static let floatInset: CGFloat = 8
+    /// The page dots under every page.
+    static let dotsHeight: CGFloat = 28
     static let maxWidth: CGFloat = 660
     var openWidth: CGFloat { Self.maxWidth }
     /// The camera housing, or on screens without one the pill, at the width chosen in Settings.
@@ -162,17 +168,17 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
     /// row of shelf files all take less room, and grow as they fill.
     var bodyHeight: CGFloat {
         switch tab {
-        case .home: return lyrics.lines.isEmpty || !Prefs.shared.showLyrics ? 124 : 146
+        case .home: return lyrics.lines.isEmpty || !Prefs.shared.showLyrics ? 116 : 154
         case .clipboard: return min(232, 82 + CGFloat(max(2, min(clipboard.clips.count, 5))) * 34)
         case .ask: return ask.messages.isEmpty && ask.error == nil ? 142 : 250
         case .shelf: return shelf.items.count > 6 ? 250 : 150
-        case .today: return Prefs.shared.prayers ? 160 : 74
+
         default: return tab.bodyHeight
         }
     }
 
     var openSize: CGSize {
-        CGSize(width: openWidth, height: max(notch.height, Self.barHeight) + bodyHeight + (Prefs.shared.style.floats ? Self.floatInset : 0))
+        CGSize(width: openWidth, height: max(notch.height, Self.barHeight) + bodyHeight + Self.dotsHeight + (Prefs.shared.style.floats ? Self.floatInset : 0))
     }
 
     var size: CGSize { expanded ? openSize : closedSize }

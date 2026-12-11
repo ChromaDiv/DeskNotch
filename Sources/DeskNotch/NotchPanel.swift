@@ -141,7 +141,7 @@ final class NotchController {
             model.notch = CGSize(width: 190, height: bar > 10 && bar < 60 ? bar : 30)
         }
         let w = NotchModel.maxWidth + Self.margin * 2 + 40
-        let h = model.notch.height + Tab.allCases.map(\.bodyHeight).max()! + Self.margin * 2 + 10
+        let h = model.notch.height + Tab.allCases.map(\.bodyHeight).max()! + NotchModel.dotsHeight + Self.margin * 2 + 10
         panel.setFrame(NSRect(x: s.frame.midX - w / 2, y: s.frame.maxY - h, width: w, height: h), display: true)
     }
 

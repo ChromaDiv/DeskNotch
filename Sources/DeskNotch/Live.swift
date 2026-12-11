@@ -342,16 +342,19 @@ final class BluetoothWatcher: NSObject {
     var onChange: ((String, Bool) -> Void)?
     private var note: IOBluetoothUserNotification?
     private let started = Date()
+    private var alreadyOn: Set<String> = []
 
     func start() {
         guard note == nil, Prefs.shared.bluetoothAlert else { return }
+        alreadyOn = Set((IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] ?? []).filter { $0.isConnected() }.compactMap(\.addressString))
         note = IOBluetoothDevice.register(forConnectNotifications: self, selector: #selector(connected(_:device:)))
     }
 
     @objc private func connected(_ n: IOBluetoothUserNotification, device: IOBluetoothDevice) {
         device.register(forDisconnectNotification: self, selector: #selector(disconnected(_:device:)))
-        // Devices already connected are reported at launch; don't announce those.
-        if Date().timeIntervalSince(started) > 3 { onChange?(device.name ?? "Device", true) }
+        // Devices already connected are reported (sometimes several seconds) after launch; don't announce those.
+        if Date().timeIntervalSince(started) > 3, !alreadyOn.contains(device.addressString ?? "") { onChange?(device.name ?? "Device", true) }
+        alreadyOn.remove(device.addressString ?? "")
     }
 
     @objc private func disconnected(_ n: IOBluetoothUserNotification, device: IOBluetoothDevice) {

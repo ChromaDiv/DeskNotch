@@ -284,21 +284,20 @@ struct FocusView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 32) {
-            VStack(alignment: .leading, spacing: 12) {
-                modes
-                HStack(spacing: 16) {
-                    ring
-                    VStack(alignment: .leading, spacing: 8) { controls }
-                }
-            }
-            .frame(width: min(290, (m.openWidth - 60) / 2 + 20), alignment: .leading)
             VStack(alignment: .leading, spacing: 6) {
+                modes
+                hero
+                below
+            }
+            .frame(width: 230, alignment: .leading)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) { controls }
                 HStack(spacing: 8) {
                     Image(systemName: "plus.circle.fill").foregroundStyle(m.accent(prefs))
                     TextField("Add a to-do", text: $newTodo).textFieldStyle(.plain).font(.system(size: 13))
                         .onSubmit { m.focus.add(newTodo); newTodo = "" }
                 }
-                .padding(.horizontal, 10).padding(.vertical, 7)
+                .padding(.horizontal, 10).padding(.vertical, 6)
                 .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2) {
@@ -310,6 +309,48 @@ struct FocusView: View {
             }
         }
         .onAppear { m.reminders.refresh() }
+    }
+
+    /// The time, large: what's left on the focus timer or countdown, or the stopwatch.
+    private var hero: some View {
+        let running = m.clockMode == 0 ? m.focus.running : m.clockMode == 1 ? m.clocks.timerRunning : m.clocks.stopwatchRunning
+        return TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            let v: Double = switch m.clockMode {
+            case 1: m.clocks.timerSet ? m.clocks.timerLeft(at: ctx.date) : 0
+            case 2: m.clocks.elapsed(at: ctx.date).rounded(.down)
+            default: m.focus.remaining(at: ctx.date)
+            }
+            Text(clock(v)).font(.system(size: 40, weight: .bold).monospacedDigit())
+                .foregroundStyle(running ? AnyShapeStyle(.primary) : AnyShapeStyle(.primary.opacity(0.85)))
+                .contentTransition(.numericText(countsDown: m.clockMode != 2))
+                .animation(.snappy, value: Int(v))
+        }
+    }
+
+    /// Under the time: today's four focus rounds, or quick countdown lengths.
+    @ViewBuilder private var below: some View {
+        switch m.clockMode {
+        case 0:
+            HStack(spacing: 5) {
+                ForEach(0..<4, id: \.self) { i in
+                    let done = i < m.focus.sessionsToday % 4 || (m.focus.sessionsToday > 0 && m.focus.sessionsToday % 4 == 0)
+                    let now = i == m.focus.sessionsToday % 4 && m.focus.running && m.focus.phase == .focus
+                    Capsule().fill(done ? AnyShapeStyle(m.accent(prefs).gradient) : AnyShapeStyle(.primary.opacity(now ? 0.35 : 0.12)))
+                        .frame(height: 5)
+                }
+            }
+            .frame(width: 150)
+            .padding(.top, 4)
+            .help("\(m.focus.sessionsToday) focus rounds today")
+        case 1 where !m.clocks.timerSet:
+            HStack(spacing: 5) {
+                ForEach([1, 5, 10, 30], id: \.self) { n in
+                    Button("\(n)m") { m.clocks.startTimer(minutes: Double(n)) }.buttonStyle(Chip(compact: true))
+                }
+            }
+        default:
+            EmptyView()
+        }
     }
 
     private var modes: some View {
@@ -330,35 +371,18 @@ struct FocusView: View {
     @ViewBuilder private var controls: some View {
         switch m.clockMode {
         case 1:
-            Text("Timer").font(.system(size: 15, weight: .semibold))
             if m.clocks.timerSet {
-                HStack(spacing: 8) {
-                    Button(m.clocks.timerRunning ? "Pause" : "Resume") { m.clocks.toggleTimer() }.buttonStyle(Chip())
-                    Button { m.clocks.cancelTimer() } label: { Image(systemName: "xmark") }.buttonStyle(Chip()).help("Cancel")
-                }
-            } else {
-                HStack(spacing: 5) {
-                    ForEach([1, 5, 10, 30], id: \.self) { n in
-                        Button("\(n)m") { m.clocks.startTimer(minutes: Double(n)) }.buttonStyle(Chip(compact: true))
-                    }
-                }
+                Button(m.clocks.timerRunning ? "Pause" : "Resume") { m.clocks.toggleTimer() }.buttonStyle(Chip(fill: m.accent(prefs)))
+                Button { m.clocks.cancelTimer() } label: { Image(systemName: "xmark") }.buttonStyle(Chip()).help("Cancel")
             }
         case 2:
-            Text("Stopwatch").font(.system(size: 15, weight: .semibold))
-            HStack(spacing: 8) {
-                Button(m.clocks.stopwatchRunning ? "Pause" : "Start") { m.clocks.toggleStopwatch() }.buttonStyle(Chip())
-                Button { m.clocks.resetStopwatch() } label: { Image(systemName: "arrow.counterclockwise") }.buttonStyle(Chip()).help("Reset")
-            }
+            Button(m.clocks.stopwatchRunning ? "Pause" : "Start") { m.clocks.toggleStopwatch() }.buttonStyle(Chip(fill: m.accent(prefs)))
+            Button { m.clocks.resetStopwatch() } label: { Image(systemName: "arrow.counterclockwise") }.buttonStyle(Chip()).help("Reset")
         default:
-            Text(m.focus.phase == .focus ? "Focus" : "Break").font(.system(size: 15, weight: .semibold))
-            if m.focus.sessionsToday > 0 {
-                Text("\(m.focus.sessionsToday) done today").font(.system(size: 11.5)).foregroundStyle(.primary.opacity(0.62))
-            }
-            HStack(spacing: 8) {
-                Button(m.focus.running ? "Pause" : "Start") { m.focus.startPause() }.buttonStyle(Chip())
-                Button { m.focus.reset() } label: { Image(systemName: "arrow.counterclockwise") }.buttonStyle(Chip()).help("Reset")
-                Button { m.focus.skip() } label: { Image(systemName: "forward.end.fill") }.buttonStyle(Chip()).help("Skip to \(m.focus.phase == .focus ? "break" : "focus")")
-            }
+            Button(m.focus.running ? "Pause" : "Start \(m.focus.phase == .focus ? "focus" : "break")") { m.focus.startPause() }
+                .buttonStyle(Chip(fill: m.accent(prefs)))
+            Button { m.focus.reset() } label: { Image(systemName: "arrow.counterclockwise") }.buttonStyle(Chip()).help("Reset")
+            Button { m.focus.skip() } label: { Image(systemName: "forward.end.fill") }.buttonStyle(Chip()).help("Skip to \(m.focus.phase == .focus ? "break" : "focus")")
         }
     }
 
@@ -379,35 +403,6 @@ struct FocusView: View {
                     .padding(.horizontal, 6).padding(.vertical, 4)
                 }
             }
-        }
-    }
-
-    private var ring: some View {
-        let running = m.clockMode == 0 ? m.focus.running : m.clockMode == 1 ? m.clocks.timerRunning : m.clocks.stopwatchRunning
-        return TimelineView(.animation(minimumInterval: 1 / 15, paused: !running)) { ctx in
-            let (value, frac): (Double, Double) = {
-                switch m.clockMode {
-                case 1:
-                    let left = m.clocks.timerLeft(at: ctx.date)
-                    return (left, m.clocks.timerTotal > 0 ? left / m.clocks.timerTotal : 0)
-                case 2:
-                    let e = m.clocks.elapsed(at: ctx.date)
-                    return (e.rounded(.down), e.truncatingRemainder(dividingBy: 60) / 60)
-                default:
-                    let left = m.focus.remaining(at: ctx.date)
-                    return (left, m.focus.total > 0 ? left / m.focus.total : 0)
-                }
-            }()
-            ZStack {
-                Circle().stroke(.primary.opacity(0.1), lineWidth: 7)
-                Circle().trim(from: 0, to: frac).stroke(m.accent(prefs).gradient, style: StrokeStyle(lineWidth: 7, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .shadow(color: m.accent(prefs).opacity(0.5), radius: running ? 8 : 0)
-                Text(clock(value)).font(.system(size: value >= 3600 ? 17 : 22, weight: .semibold).monospacedDigit())
-                    .contentTransition(.numericText(countsDown: m.clockMode != 2))
-                    .animation(.snappy, value: Int(value))
-            }
-            .frame(width: 100, height: 100)
         }
     }
 }
