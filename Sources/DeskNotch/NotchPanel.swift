@@ -172,7 +172,7 @@ final class NotchController {
                     let w = DispatchWorkItem { [weak self] in self?.open(self?.dragging == true ? .shelf : nil) }
                     openWork = w
                     // Long enough for the swell to register, short enough to feel instant.
-                    DispatchQueue.main.asyncAfter(deadline: .now() + (dragging ? 0 : max(prefs.openDelay, 0.09)), execute: w)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + (dragging ? 0 : max(prefs.openDelay, 0.12)), execute: w)
                 }
             } else if openWork != nil {
                 openWork?.cancel(); openWork = nil
