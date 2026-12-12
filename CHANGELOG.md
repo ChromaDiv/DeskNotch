@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to DeskNotch.
+
+## 1.0.0 — 2026-12-12
+
+The first release.
+
+### New
+- **The notch, put to work.** Point at the top centre of the screen and DeskNotch opens with pages you swipe between: Music, Today, Prayer, Water, Shelf, Clipboard, Ask, Focus, Tools and Mirror.
+- **Music and Spotify** with artwork, controls, a scrubber and synced lyrics. While a song plays, its artwork and a level meter sit either side of the camera.
+- **Ask from any app** with ⌃⌥Space: Claude or Gemini with your own key, translation, and sums and currency answered as you type.
+- **Text from screen** with ⌃⌥O.
+- **Live in the notch:** downloads, screenshots, meetings, volume and brightness, Caps Lock, Bluetooth, charging, and camera and microphone dots.
+- **Notch or Pill** in twelve themes and six accent colours. On a MacBook the Notch hides inside the camera notch at rest, and the Pill floats just below it.
+- **Settings** in the style of System Settings: Appearance, Pages, Behaviour, Alerts, Today, Tools, Ask AI and About.
+- **A universal app** for Apple silicon and Intel Macs, macOS 14 or later.
