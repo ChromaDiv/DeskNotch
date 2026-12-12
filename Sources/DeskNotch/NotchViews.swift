@@ -48,7 +48,7 @@ struct NotchRoot: View {
 
     private var floating: Bool { prefs.style.floats }
     // Closed around a MacBook's camera there are no flared ears: they would show beside the hardware notch.
-    private var flare: CGFloat { floating ? 0 : (m.expanded ? 14 : (m.hugsCamera && !m.touched ? 0 : 6)) }
+    private var flare: CGFloat { floating ? 0 : (m.expanded ? 14 : (m.hidesInCamera ? 0 : 6)) }
     private var radius: CGFloat {
         if floating { return m.expanded ? 28 : m.size.height / 2 }
         return m.expanded ? 30 : 11

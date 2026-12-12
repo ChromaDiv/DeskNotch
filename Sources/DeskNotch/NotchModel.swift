@@ -109,6 +109,8 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
     var closedBase: CGFloat { hugsCamera ? notch.width : Prefs.shared.width.points }
     /// The Notch shape on a MacBook wraps the camera housing; the Pill floats clear of it, just below.
     var hugsCamera: Bool { hasNotch && !Prefs.shared.style.floats }
+    /// Closed, at rest and tucked just inside a MacBook's camera notch.
+    var hidesInCamera: Bool { hugsCamera && !touched && earWidth == 0 }
     var pillBelowCamera: Bool { hasNotch && Prefs.shared.style.floats }
     /// Space above a floating pill: a small gap, plus the camera housing on a MacBook.
     var floatGap: CGFloat { Prefs.shared.style.floats ? (hasNotch ? notch.height + 6 : 6) : 0 }
@@ -140,7 +142,8 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
 
     /// Width of each side of the closed notch, beside the camera.
     var earWidth: CGFloat {
-        if hugsCamera { return 0 } // Wrapping a MacBook's camera, the closed notch stays exactly the notch's size.
+        // Around a MacBook's camera, the sides appear only for something live (music, timers, alerts); at rest it hides.
+        if hugsCamera && toast == nil && activity == .none { return 0 }
         if toast != nil { return 96 }
         switch activity {
         case .music: return 40
@@ -156,7 +159,7 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
 
     var closedSize: CGSize {
         // Wrapping the camera, sit a touch inside the hardware notch so light themes never peek out around its edges.
-        let inset: CGFloat = hugsCamera && !touched ? 1 : 0
+        let inset: CGFloat = hidesInCamera ? 1 : 0
         return CGSize(width: closedBase - inset * 8 + earWidth * 2 + (touched ? 14 : 0), height: (pillBelowCamera ? 30 : notch.height) - inset * 2 + (touched ? 4 : 0))
     }
 
