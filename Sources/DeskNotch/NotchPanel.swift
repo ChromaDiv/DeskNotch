@@ -292,6 +292,13 @@ final class NotchController {
         if e.phase == .began { swipe = 0; swipeUsed = false }
         let dx = e.scrollingDeltaX, dy = e.scrollingDeltaY
         if e.hasPreciseScrollingDeltas {
+            // Fingers lifted (or the coast began): settle back, whatever the last event's direction. The final event
+            // has no movement, so it must be handled before the sideways check or a short swipe leaves the page askew.
+            if e.phase == .ended || e.phase == .cancelled || e.momentumPhase == .began {
+                swipe = 0
+                if model.drag != 0 { withAnimation(Motion.settle) { model.drag = 0 } }
+                return swipeUsed || abs(dx) > abs(dy) ? nil : e
+            }
             guard abs(dx) > abs(dy) else { return e }
             if e.momentumPhase != [] { return nil } // the coast after a swipe: already used
             swipe += dx
@@ -301,10 +308,6 @@ final class NotchController {
                 swipeUsed = true
                 model.page(swipe < 0 ? 1 : -1)
                 if prefs.haptics { NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now) }
-            }
-            if e.phase == .ended || e.phase == .cancelled {
-                swipe = 0
-                if model.drag != 0 { withAnimation(Motion.settle) { model.drag = 0 } }
             }
             return nil
         }
