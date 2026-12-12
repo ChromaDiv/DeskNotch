@@ -209,7 +209,7 @@ struct BreathingGlow: NSViewRepresentable {
             gradient.type = .radial
             layer?.addSublayer(gradient)
             let breathe = CABasicAnimation(keyPath: "opacity")
-            breathe.fromValue = 0.45; breathe.toValue = 1
+            breathe.fromValue = 0.6; breathe.toValue = 1
             breathe.duration = 10; breathe.autoreverses = true; breathe.repeatCount = .infinity
             breathe.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             gradient.add(breathe, forKey: "breathe")
@@ -226,7 +226,7 @@ struct BreathingGlow: NSViewRepresentable {
             CATransaction.commit()
         }
         func set(_ color: NSColor) {
-            gradient.colors = [color.withAlphaComponent(0.18).cgColor, color.withAlphaComponent(0).cgColor]
+            gradient.colors = [color.withAlphaComponent(0.38).cgColor, color.withAlphaComponent(0).cgColor]
         }
     }
 

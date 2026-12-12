@@ -6,6 +6,7 @@ All notable changes to DeskNotch.
 
 ### Changed
 - **Closed, the notch and the pill are plain black in every theme**, like the camera notch. The theme you pick shows when it opens.
+- **Twilight's glow is easier to see:** about twice as strong, and it no longer fades almost away.
 
 ## 1.0.0 — 2026-12-12
 
