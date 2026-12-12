@@ -6,7 +6,7 @@ if CommandLine.arguments.contains("--selftest") {
     exit(0)
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     static private(set) var shared: AppDelegate!
     private(set) var controller: NotchController!
     private var status: NSStatusItem!
@@ -49,10 +49,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: SettingsView(tab: settingsTab).environment(Prefs.shared))
             w.center()
+            w.delegate = self
             settings = w
         }
+        // A menu-bar-only app may put windows over another app's full-screen space. While Settings is open, act
+        // like a normal app (Dock icon), so it opens on the desktop like any other window.
+        NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         settings?.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_ n: Notification) {
+        guard (n.object as? NSWindow) === settings else { return }
+        NSApp.setActivationPolicy(.accessory) // back to the menu bar only
     }
 }
 
