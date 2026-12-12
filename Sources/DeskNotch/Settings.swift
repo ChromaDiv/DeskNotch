@@ -322,6 +322,16 @@ struct ThemeCard: View {
                         .padding(.top, floats ? 6 : 0)
                 }
                 .frame(width: 140, height: 64)
+                .overlay(alignment: .bottomTrailing) {
+                    if theme == .glassDark {
+                        Label("Creator's favourite", systemImage: "heart.fill")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 6).padding(.vertical, 2.5)
+                            .background(Capsule().fill(.pink.gradient))
+                            .padding(5)
+                    }
+                }
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 2.5))
                 Text(theme.title).font(.callout.weight(selected ? .semibold : .regular))
