@@ -155,7 +155,9 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
     var privacyDot: Bool { Prefs.shared.privacyDots && (privacy.camera || privacy.mic) }
 
     var closedSize: CGSize {
-        CGSize(width: closedBase + earWidth * 2 + (touched ? 14 : 0), height: (pillBelowCamera ? 30 : notch.height) + (touched ? 4 : 0))
+        // Wrapping the camera, sit a touch inside the hardware notch so light themes never peek out around its edges.
+        let inset: CGFloat = hugsCamera && !touched ? 1 : 0
+        return CGSize(width: closedBase - inset * 8 + earWidth * 2 + (touched ? 14 : 0), height: (pillBelowCamera ? 30 : notch.height) - inset * 2 + (touched ? 4 : 0))
     }
 
     /// Every page shares one height, so the notch keeps still as you move between pages. Short pages sit centred;
