@@ -2,7 +2,7 @@
 
 All notable changes to DeskNotch.
 
-## Unreleased
+## 1.1.0 — 2026-12-12
 
 ### New
 - **Music shows anything playing**, not just Music and Spotify: YouTube in Chrome or Safari, VLC and every other app in Control Centre's Now Playing, with artwork and working controls.
