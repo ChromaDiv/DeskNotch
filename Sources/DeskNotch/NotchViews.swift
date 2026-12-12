@@ -32,10 +32,12 @@ struct NotchOutline: Shape {
 }
 
 extension NotchModel {
+    /// Closed, every theme is plain black like the hardware notch; the theme (and its light colours) shows only open.
+    func lightLook(_ p: Prefs) -> Bool { expanded && p.style.isLight }
     /// On the light looks the accent is deepened so it reads against white and pale glass.
     func accent(_ p: Prefs) -> Color {
         let c = p.accent == .artwork && music.artwork != nil ? music.tint : p.accent.fixed
-        guard p.style.isLight else { return c }
+        guard lightLook(p) else { return c }
         return Color(nsColor: NSColor(c).blended(withFraction: 0.32, of: .black) ?? NSColor(c))
     }
 }
@@ -86,7 +88,7 @@ struct NotchRoot: View {
         .padding(.top, m.floatGap)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .padding(.horizontal, NotchController.margin)
-        .environment(\.colorScheme, prefs.style.isLight ? .light : .dark)
+        .environment(\.colorScheme, m.lightLook(prefs) ? .light : .dark)
         .onDrop(of: [.fileURL], isTargeted: $m.dropTargeted) { providers in
             for p in providers {
                 _ = p.loadObject(ofClass: URL.self) { url, _ in
@@ -106,7 +108,7 @@ struct NotchRoot: View {
     }
 
     private func background(_ outline: NotchOutline) -> some View {
-        ThemeFill(theme: prefs.theme, outline: outline, raised: m.expanded, accent: m.accent(prefs),
+        ThemeFill(theme: m.expanded ? prefs.theme : .black, outline: outline, raised: m.expanded, accent: m.accent(prefs),
                   wash: m.expanded && m.tab == .home && m.music.artwork != nil && prefs.theme != .vinyl ? m.music.tint : nil,
                   spinning: m.music.playing)
     }
@@ -553,7 +555,7 @@ struct WidgetView: View {
             case .weather:
                 if let t = m.weather.temp {
                     HStack(spacing: 4) {
-                        Image(systemName: m.weather.symbol).symbolRenderingMode(prefs.style.isLight ? .hierarchical : .multicolor)
+                        Image(systemName: m.weather.symbol).symbolRenderingMode(m.lightLook(prefs) ? .hierarchical : .multicolor)
                         Text("\(Int(t.rounded()))°")
                     }
                 }
