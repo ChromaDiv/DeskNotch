@@ -30,8 +30,8 @@ import Vision
         allowed = s == .fullAccess
         asked = s != .notDetermined
         NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in self?.refresh() }
-        Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in self?.refresh() }
-        Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in self?.remind() }
+        Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in self?.refresh() }.tolerance = 30
+        Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in self?.remind() }.tolerance = 5
         refresh()
     }
 
@@ -108,7 +108,7 @@ import Vision
     private(set) var isDay = true
 
     init() {
-        Timer.scheduledTimer(withTimeInterval: 1200, repeats: true) { [weak self] _ in self?.refresh() }
+        Timer.scheduledTimer(withTimeInterval: 1200, repeats: true) { [weak self] _ in self?.refresh() }.tolerance = 120
         refresh()
     }
 
@@ -248,7 +248,7 @@ struct Todo: Codable, Identifiable, Equatable { var id = UUID(); var text: Strin
     init() {
         refresh()
         // Fetch again just after midnight and every few hours (travel, a changed city).
-        Timer.scheduledTimer(withTimeInterval: 3 * 3600, repeats: true) { [weak self] _ in self?.refresh() }
+        Timer.scheduledTimer(withTimeInterval: 3 * 3600, repeats: true) { [weak self] _ in self?.refresh() }.tolerance = 600
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in self?.refresh() }
     }
 
@@ -311,7 +311,7 @@ struct Todo: Codable, Identifiable, Equatable { var id = UUID(); var text: Strin
     init() {
         if let day = d.object(forKey: "waterDay") as? Date, Calendar.current.isDateInToday(day) { count = d.integer(forKey: "waterCount") }
         last = d.object(forKey: "waterLast") as? Date ?? Date()
-        Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.tick() }
+        Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.tick() }.tolerance = 10
     }
 
     func add(_ n: Int = 1) {

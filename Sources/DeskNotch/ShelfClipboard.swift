@@ -43,6 +43,7 @@ struct Clip: Codable, Identifiable, Equatable {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         clips = loadJSON([Clip].self, "clips.json") ?? []
         timer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in self?.poll() }
+        timer?.tolerance = 0.15
         timer?.tolerance = 0.2
     }
 

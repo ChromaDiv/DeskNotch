@@ -246,7 +246,7 @@ final class LevelWatcher {
         if now != active { withAnimation(.snappy) { active = now } }
         // Sizes grow without the folder changing, so check every second while something is downloading.
         if now.isEmpty { timer?.invalidate(); timer = nil }
-        else if timer == nil { timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.scan() } }
+        else if timer == nil { timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.scan() }; timer?.tolerance = 0.3 }
     }
 }
 
@@ -305,7 +305,7 @@ final class ScreenshotWatcher {
 
     init() {
         capsLock = CGEventSource.flagsState(.combinedSessionState).contains(.maskAlphaShift)
-        Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { [weak self] _ in self?.tick() }
+        Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { [weak self] _ in self?.tick() }.tolerance = 0.1
     }
 
     private func tick() {
@@ -513,6 +513,7 @@ final class BluetoothWatcher: NSObject {
         guard timer == nil else { return }
         sample()
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.sample() }
+        timer?.tolerance = 0.4
     }
     func stop() { timer?.invalidate(); timer = nil }
 

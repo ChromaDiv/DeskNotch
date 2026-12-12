@@ -159,10 +159,7 @@ struct ThemeFill: View {
             .overlay(outline.stroke(LinearGradient(colors: [.white.opacity(light ? 0.8 : 0.32), .white.opacity(light ? 0.25 : 0.06)],
                                                    startPoint: .top, endPoint: .bottom), lineWidth: 0.75))
         case .twilight:
-            // The one theme that moves: slowly, only while open, a few frames a second.
-            TimelineView(.animation(minimumInterval: 1 / 8, paused: !raised)) { ctx in
-                TwilightSurface(outline: outline, t: ctx.date.timeIntervalSinceReferenceDate, accent: accent)
-            }
+            TwilightSurface(outline: outline, accent: accent)
         case .nebula, .pearl, .vinyl, .ember, .lagoon, .gold, .titanium:
             // Still, not animated: each theme is drawn at one fixed moment of its design.
             let t = 2.0
@@ -184,21 +181,52 @@ struct ThemeFill: View {
 /// Black, with a small, faint glow of your accent colour near the top-left that slowly grows and fades (every 20 s).
 struct TwilightSurface: View {
     var outline: NotchOutline
-    var t: Double
     var accent: Color
 
     var body: some View {
-        let breath = 0.5 + 0.5 * sin(t * 2 * .pi / 20)   // 0…1
-        let a = 0.08 + 0.1 * breath                      // only a hint
         ZStack {
             outline.fill(.black)
-            // Just a small touch of colour near the top-left, set in a little from the edges; the rest stays black.
-            RadialGradient(colors: [accent.opacity(a), .clear], center: UnitPoint(x: 0.12, y: 0.2), startRadius: 0, endRadius: 170)
-                .clipShape(outline)
+            BreathingGlow(color: NSColor(accent)).clipShape(outline)
             outline.stroke(.white.opacity(0.07), lineWidth: 0.75)
         }
-        .drawingGroup()
     }
+}
+
+/// The glow itself, breathed by Core Animation in the window server: no redraws in the app at all.
+struct BreathingGlow: NSViewRepresentable {
+    var color: NSColor
+
+    final class Glow: NSView {
+        let gradient = CAGradientLayer()
+        override init(frame: NSRect) {
+            super.init(frame: frame)
+            wantsLayer = true
+            gradient.type = .radial
+            layer?.addSublayer(gradient)
+            let breathe = CABasicAnimation(keyPath: "opacity")
+            breathe.fromValue = 0.45; breathe.toValue = 1
+            breathe.duration = 10; breathe.autoreverses = true; breathe.repeatCount = .infinity
+            breathe.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            gradient.add(breathe, forKey: "breathe")
+        }
+        required init?(coder: NSCoder) { nil }
+        override var isFlipped: Bool { true }
+        override func layout() {
+            super.layout()
+            CATransaction.begin(); CATransaction.setDisableActions(true)
+            // A 170 pt circle of colour centred near the top-left, set in from the edges.
+            let c = CGPoint(x: bounds.width * 0.12, y: bounds.height * 0.2), r: CGFloat = 170
+            gradient.frame = CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)
+            gradient.startPoint = CGPoint(x: 0.5, y: 0.5); gradient.endPoint = CGPoint(x: 1, y: 1)
+            CATransaction.commit()
+        }
+        func set(_ color: NSColor) {
+            gradient.colors = [color.withAlphaComponent(0.18).cgColor, color.withAlphaComponent(0).cgColor]
+        }
+    }
+
+    func makeNSView(context: Context) -> Glow { Glow() }
+    func updateNSView(_ v: Glow, context: Context) { v.set(color) }
 }
 
 /// Slow-moving violet, indigo and teal, like a nebula, darkened enough for white text.
