@@ -128,9 +128,9 @@ struct GeneralSettings: View {
                     Text("Small").tag(NotchWidth.compact); Text("Medium").tag(NotchWidth.medium); Text("Large").tag(NotchWidth.large)
                 }
                 .pickerStyle(.segmented)
-                .disabled(AppDelegate.shared.controller.model.hasNotch)
+                .disabled(AppDelegate.shared.controller.model.hasNotch && prefs.shape == .notch)
             } header: { Text("Notch") } footer: {
-                Text(AppDelegate.shared.controller.model.hasNotch ? "On this MacBook the closed notch matches the camera notch exactly."
+                Text(AppDelegate.shared.controller.model.hasNotch ? (prefs.shape == .notch ? "Notch wraps your MacBook's camera exactly." : "Pill floats just below your MacBook's camera.")
                      : "Notch grows from the top edge; Pill floats just below it. Small is an iPhone 18 Pro Max's Dynamic Island.")
                     .foregroundStyle(.secondary)
             }

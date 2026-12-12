@@ -106,7 +106,14 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
     static let maxWidth: CGFloat = 580
     var openWidth: CGFloat { Self.maxWidth }
     /// The camera housing, or on screens without one the pill, at the width chosen in Settings.
-    var closedBase: CGFloat { hasNotch ? notch.width : Prefs.shared.width.points }
+    var closedBase: CGFloat { hugsCamera ? notch.width : Prefs.shared.width.points }
+    /// The Notch shape on a MacBook wraps the camera housing; the Pill floats clear of it, just below.
+    var hugsCamera: Bool { hasNotch && !Prefs.shared.style.floats }
+    var pillBelowCamera: Bool { hasNotch && Prefs.shared.style.floats }
+    /// Space above a floating pill: a small gap, plus the camera housing on a MacBook.
+    var floatGap: CGFloat { Prefs.shared.style.floats ? (hasNotch ? notch.height + 6 : 6) : 0 }
+    /// Height of the open notch's title bar; it must clear the camera only when it wraps it.
+    var topBar: CGFloat { pillBelowCamera ? Self.barHeight : max(notch.height, Self.barHeight) }
 
     var activity: Activity {
         if level.visible { return .level }
@@ -133,7 +140,7 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
 
     /// Width of each side of the closed notch, beside the camera.
     var earWidth: CGFloat {
-        if hasNotch { return 0 } // On a MacBook's camera notch the closed notch stays exactly the notch's size.
+        if hugsCamera { return 0 } // Wrapping a MacBook's camera, the closed notch stays exactly the notch's size.
         if toast != nil { return 96 }
         switch activity {
         case .music: return 40
@@ -148,7 +155,7 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
     var privacyDot: Bool { Prefs.shared.privacyDots && (privacy.camera || privacy.mic) }
 
     var closedSize: CGSize {
-        CGSize(width: closedBase + earWidth * 2 + (touched ? 14 : 0), height: notch.height + (touched ? 4 : 0))
+        CGSize(width: closedBase + earWidth * 2 + (touched ? 14 : 0), height: (pillBelowCamera ? 30 : notch.height) + (touched ? 4 : 0))
     }
 
     /// Every page shares one height, so the notch keeps still as you move between pages. Short pages sit centred;
@@ -157,7 +164,7 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
     var bodyHeight: CGFloat { Self.pageHeight }
 
     var openSize: CGSize {
-        CGSize(width: openWidth, height: max(notch.height, Self.barHeight) + bodyHeight + Self.dotsHeight + (Prefs.shared.style.floats ? Self.floatInset : 0))
+        CGSize(width: openWidth, height: topBar + bodyHeight + Self.dotsHeight + (Prefs.shared.style.floats ? Self.floatInset : 0))
     }
 
     var size: CGSize { expanded ? openSize : closedSize }

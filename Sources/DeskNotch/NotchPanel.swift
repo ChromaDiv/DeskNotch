@@ -160,7 +160,7 @@ final class NotchController {
         // Room around the open notch for its shadow to fade out completely; too little cuts it off in a hard line.
         let shadowRoom: CGFloat = 90
         let w = NotchModel.maxWidth + shadowRoom * 2
-        let h = max(model.notch.height, NotchModel.barHeight) + NotchModel.pageHeight + NotchModel.dotsHeight + NotchModel.floatInset + 6 + shadowRoom
+        let h = model.notch.height + NotchModel.barHeight + NotchModel.pageHeight + NotchModel.dotsHeight + NotchModel.floatInset + 6 + shadowRoom
         panel.setFrame(NSRect(x: s.frame.midX - w / 2, y: s.frame.maxY - h, width: w, height: h), display: true)
     }
 
@@ -168,7 +168,7 @@ final class NotchController {
 
     private func rect(_ size: CGSize, pad: CGFloat) -> NSRect {
         guard let s = screen else { return .zero }
-        let floatGap: CGFloat = prefs.style.floats ? 6 : 0
+        let floatGap = model.floatGap
         return NSRect(x: s.frame.midX - size.width / 2, y: s.frame.maxY - size.height - floatGap, width: size.width, height: size.height + floatGap)
             .insetBy(dx: -pad, dy: -pad)
     }
@@ -309,7 +309,7 @@ final class NotchController {
             return nil
         }
         // A mouse wheel: over the top bar, or with Shift (sideways), it turns pages, a notch at a time.
-        let topBar = NSEvent.mouseLocation.y > openRect.maxY - 14 - max(model.notch.height, NotchModel.barHeight)
+        let topBar = NSEvent.mouseLocation.y > openRect.maxY - 14 - model.topBar
         let step = abs(dx) > abs(dy) ? dx : (topBar ? dy : 0)
         guard step != 0 else { return e }
         if Date().timeIntervalSince(lastWheel) > 0.22 {

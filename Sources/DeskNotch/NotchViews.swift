@@ -82,7 +82,7 @@ struct NotchRoot: View {
             }
         }
         .frame(width: size.width + flare * 2, height: size.height)
-        .padding(.top, floating ? 6 : 0)
+        .padding(.top, m.floatGap)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .padding(.horizontal, NotchController.margin)
         .environment(\.colorScheme, prefs.style.isLight ? .light : .dark)
@@ -686,10 +686,10 @@ struct OpenNotch: View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 title.frame(maxWidth: .infinity, alignment: .leading)
-                Color.clear.frame(width: m.notch.width)
+                Color.clear.frame(width: m.pillBelowCamera ? 0 : m.notch.width)
                 status.frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .frame(height: max(m.notch.height, NotchModel.barHeight))
+            .frame(height: m.topBar)
             // A floating pill's round corners would clip the title and buttons: sit them lower and further in.
             .padding(.top, prefs.style.floats ? NotchModel.floatInset : 0)
             .padding(.horizontal, prefs.style.floats ? 26 : 22)
