@@ -108,9 +108,11 @@ struct NotchRoot: View {
     }
 
     private func background(_ outline: NotchOutline) -> some View {
-        ThemeFill(theme: m.expanded ? prefs.theme : .black, outline: outline, raised: m.expanded, accent: m.accent(prefs),
+        ThemeFill(theme: prefs.theme, outline: outline, raised: m.expanded, accent: m.accent(prefs),
                   wash: m.expanded && m.tab == .home && m.music.artwork != nil && prefs.theme != .vinyl ? m.music.tint : nil,
                   spinning: m.music.playing)
+            // Closed it is plain black like the camera notch; the black fades away as it opens, so the open/close motion is unchanged.
+            .overlay(outline.fill(.black).opacity(m.expanded ? 0 : 1).allowsHitTesting(false))
     }
 }
 
