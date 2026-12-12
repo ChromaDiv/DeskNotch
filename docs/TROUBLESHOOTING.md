@@ -13,7 +13,8 @@ DeskNotch isn't notarized yet. Right-click **DeskNotch** in Applications, choose
 
 ## Music doesn't show
 
-- DeskNotch shows Music and Spotify only, and only while one of them is open.
+- DeskNotch shows whatever Control Centre's Now Playing shows: Music, Spotify, browsers, VLC and others. If Control Centre shows nothing, neither can DeskNotch.
+- Music and Spotify show only while they are open.
 - If you chose **Don't Allow** when macOS asked whether DeskNotch may control Music, turn it on in **System Settings ▸ Privacy & Security ▸ Automation ▸ DeskNotch**.
 
 ## No lyrics

@@ -11,11 +11,12 @@ struct Track: Equatable {
     var key: String { "\(artist)\u{1}\(title)" }
 }
 
-enum Player: String { case music = "Music", spotify = "Spotify"
+enum Player: String { case music = "Music", spotify = "Spotify", system = "Now Playing"
     var bundleID: String { self == .music ? "com.apple.Music" : "com.spotify.client" }
 }
 
-/// Now playing in Music or Spotify, read with AppleScript. Updates arrive instantly from the players' own
+/// Now playing in Music or Spotify, read with AppleScript; anything else (Chrome, Safari, VLC...) comes from
+/// SystemNowPlaying, as Control Centre shows it. Updates arrive instantly from the players' own
 /// change notifications; the position is extrapolated between checks so the progress bar and lyrics run smoothly.
 @Observable final class MusicService {
     private(set) var player: Player?
@@ -29,8 +30,13 @@ enum Player: String { case music = "Music", spotify = "Spotify"
     private let queue = DispatchQueue(label: "desknotch.music")
     private var scripts: [String: NSAppleScript] = [:]
     private var timer: Timer?
+    private let system = SystemNowPlaying()
+    /// The app playing when it isn't Music or Spotify, e.g. "Google Chrome".
+    private(set) var systemApp: (name: String, bundle: String)?
+    var playerName: String { player == .system ? systemApp?.name ?? "Now Playing" : player?.rawValue ?? "Music" }
 
     init() {
+        system.onChange = { [weak self] in self?.refresh() }
         let dnc = DistributedNotificationCenter.default()
         for name in ["com.apple.Music.playerInfo", "com.spotify.client.PlaybackStateChanged"] {
             dnc.addObserver(forName: Notification.Name(name), object: nil, queue: .main) { [weak self] _ in self?.refresh() }
@@ -65,8 +71,33 @@ enum Player: String { case music = "Music", spotify = "Spotify"
                 if fields[0] == "playing" { best = (p, fields); break }
                 if best == nil { best = (p, fields) }
             }
-            DispatchQueue.main.async { self.apply(best) }
+            DispatchQueue.main.async {
+                // Music or Spotify playing wins; otherwise another app that is playing, or failing that, whatever was last.
+                if best?.1.first != "playing", let s = self.system.state, !Self.ownPlayers.contains(s.bundle), s.playing || best == nil {
+                    self.applySystem(s)
+                } else {
+                    self.apply(best)
+                }
+            }
         }
+    }
+
+    private static let ownPlayers: Set<String> = [Player.music.bundleID, Player.spotify.bundleID]
+
+    private func applySystem(_ s: SystemNowPlaying.State) {
+        let t = Track(title: s.title, artist: s.artist, album: s.album, duration: s.duration)
+        if systemApp?.bundle != s.bundle {
+            let name = NSWorkspace.shared.urlForApplication(withBundleIdentifier: s.bundle).map { FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "") }
+            systemApp = (name ?? "Now Playing", s.bundle)
+        }
+        withAnimation(.smooth(duration: 0.35)) {
+            player = .system
+            track = t
+            playing = s.playing
+        }
+        let now = Date()
+        position = s.position(at: now); positionAt = now
+        if artwork !== system.artwork { setArtwork(system.artwork) }
     }
 
     private func apply(_ result: (Player, [String])?) {
@@ -138,6 +169,12 @@ enum Player: String { case music = "Music", spotify = "Spotify"
 
     private func command(_ c: String) {
         guard let p = player else { return }
+        if p == .system {
+            if c == "playpause" { withAnimation(.snappy) { playing.toggle() }; position = position(at: Date()); positionAt = Date() }
+            let map = ["playpause": "toggle", "next track": "next", "previous track": "previous"]
+            system.send(map[c] ?? (c.hasPrefix("set player position to ") ? "seek " + c.dropFirst(23) : c))
+            return
+        }
         if c == "playpause" { withAnimation(.snappy) { playing.toggle() }; position = position(at: Date()); positionAt = Date() }
         queue.async { [weak self] in
             self?.run("tell application \"\(p.rawValue)\" to \(c)")
@@ -152,7 +189,7 @@ enum Player: String { case music = "Music", spotify = "Spotify"
         command("set player position to \(String(format: "%.2f", seconds))")
     }
     func openPlayer() {
-        let id = (player ?? .music).bundleID
+        let id = player == .system ? systemApp?.bundle ?? Player.music.bundleID : (player ?? .music).bundleID
         if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
             NSWorkspace.shared.openApplication(at: url, configuration: .init())
         }

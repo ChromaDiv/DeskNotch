@@ -26,6 +26,10 @@ func selfTest() {
     precondition(DownloadsWatcher.finalName("movie.mp4.crdownload") == "movie.mp4" && DownloadsWatcher.finalName("a.zip.download") == "a.zip"
                  && DownloadsWatcher.finalName("Unconfirmed 123.crdownload") == nil && DownloadsWatcher.finalName("photo.png") == nil)
     precondition(clock(3725) == "1:02:05" && clock(65) == "1:05")
+    let np = SystemNowPlaying.State.parse(Data(#"{"bundle":"com.google.Chrome","title":"Song","artist":"A","album":"","duration":200,"playing":1,"elapsed":10,"rate":1,"timestamp":1000,"artwork":""}"#.utf8))
+    precondition(np?.0.bundle == "com.google.Chrome" && np?.0.playing == true && np?.artwork != nil && np?.artwork! == nil, "\(String(describing: np))")
+    precondition(np.map { abs($0.0.position(at: Date(timeIntervalSince1970: 1005)) - 15) < 1e-6 } == true && np?.0.position(at: Date(timeIntervalSince1970: 9999)) == 200)
+    precondition(SystemNowPlaying.State.parse(Data(#"{"title":"x","playing":0}"#.utf8))?.artwork == nil && SystemNowPlaying.State.parse(Data("junk".utf8)) == nil)
     let day = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 12))!
     let pt = PrayerService.parse(["Fajr": "05:34", "Sunrise": "07:03", "Dhuhr": "12:01 (PKT)", "Asr": "15:22", "Maghrib": "17:00", "Isha": "18:29"], on: day)
     precondition(pt.map(\.name) == PrayerService.names && Calendar.current.component(.hour, from: pt[3].date) == 15 && Calendar.current.component(.minute, from: pt[2].date) == 1)

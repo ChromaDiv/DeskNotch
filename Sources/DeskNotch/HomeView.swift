@@ -30,7 +30,7 @@ struct NowPlaying: View {
                                 .contentTransition(.opacity)
                             Text(track.artist).font(.system(size: 12.5)).foregroundStyle(.primary.opacity(0.6)).lineLimit(1)
                             HStack(spacing: 5) {
-                                Text(m.music.player?.rawValue ?? "Music").foregroundStyle(.primary.opacity(0.5))
+                                Text(m.music.playerName).foregroundStyle(.primary.opacity(0.5))
                                 Text(m.music.playing ? "Playing" : "Paused").foregroundStyle(m.accent(prefs)).fontWeight(.semibold)
                             }
                             .font(.system(size: 11.5, weight: .medium))

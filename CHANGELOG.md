@@ -4,6 +4,9 @@ All notable changes to DeskNotch.
 
 ## Unreleased
 
+### New
+- **Music shows anything playing**, not just Music and Spotify: YouTube in Chrome or Safari, VLC and every other app in Control Centre's Now Playing, with artwork and working controls.
+
 ### Changed
 - **Closed, the notch and the pill are plain black in every theme**, like the camera notch. The theme you pick shows when it opens.
 - **Twilight's glow is easier to see:** about twice as strong, and it no longer fades almost away.

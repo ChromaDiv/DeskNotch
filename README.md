@@ -49,7 +49,7 @@ The notch is the one part of a MacBook's screen nothing uses. DeskNotch turns it
 
 <img src="docs/images/closed.png" width="420" align="right" alt="The closed notch while music plays: album art on the left of the camera, a level meter on the right">
 
-- **Music and Spotify:** artwork, play, pause, skip and a scrubber you can drag.
+- **Anything playing:** Music, Spotify, YouTube in Chrome or Safari, VLC and more, with artwork, play, pause, skip and a scrubber you can drag.
 - **Synced lyrics** that light up line by line, from LRCLIB.
 - **While a song plays,** the closed notch shows its artwork and a moving level meter on either side of the camera.
 

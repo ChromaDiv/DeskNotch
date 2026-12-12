@@ -27,7 +27,7 @@ Measured on a MacBook: about 0.3% CPU with the notch open and near zero closed, 
 
 | Feature | Source |
 |---|---|
-| Now playing | AppleScript to Music and Spotify (only ones already running), plus their distributed notifications |
+| Now playing | AppleScript to Music and Spotify (only ones already running), plus their distributed notifications. Every other app (browsers, VLC...) comes from macOS's Now Playing (MediaRemote): macOS answers it only for Apple's own programs, so DeskNotch runs the system `/usr/bin/perl` with its small reader library (`helper/nowplaying.m`), which streams changes as JSON lines and takes play, pause, skip and seek commands. Nothing leaves your Mac. |
 | Lyrics | LRCLIB's API, synced (LRC) lyrics matched by title, artist and length |
 | Events, reminders | EventKit |
 | Weather, city search | Open-Meteo forecast and geocoding APIs |

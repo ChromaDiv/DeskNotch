@@ -17,7 +17,7 @@
 ## The pages
 
 ### Music
-Shows what's playing in Music or Spotify, with play, pause, skip and a scrubber you can drag. Lyrics appear under the song when LRCLIB has synced lyrics for it; turn them off in Settings ▸ Behaviour. While a song plays, the closed notch shows its artwork and a level meter on either side of the camera.
+Shows what's playing in Music, Spotify, a browser (YouTube and the like), VLC or any app that shows in Control Centre's Now Playing, with play, pause, skip and a scrubber you can drag. Lyrics appear under the song when LRCLIB has synced lyrics for it; turn them off in Settings ▸ Behaviour. While a song plays, the closed notch shows its artwork and a level meter on either side of the camera.
 
 The first time, macOS asks whether DeskNotch may control Music (or Spotify). Choose **OK**.
 
