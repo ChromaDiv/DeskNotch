@@ -410,37 +410,81 @@ struct CitySection: View {
     @Local private var query = ""
     @Local private var results: [WeatherService.Place] = []
     @Local private var searching = false
+    @Local private var searched = ""
+    @Local private var task: Task<Void, Never>?
 
     var body: some View {
             Section {
                 LabeledContent("City", value: prefs.city.isEmpty ? "Not set" : prefs.city)
-                HStack {
-                    TextField("Search for a city", text: $query).onSubmit(search)
-                    Button("Search", action: search).disabled(query.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-                if searching { ProgressView().controlSize(.small) }
-                ForEach(results) { p in
-                    Button {
-                        prefs.city = p.name; prefs.lat = p.lat; prefs.lon = p.lon
-                        results = []; query = ""
-                        AppDelegate.shared.controller.model.weather.refresh()
-                        AppDelegate.shared.controller.model.prayer.refresh()
-                    } label: {
-                        HStack { Text(p.name).bold(); Text(p.region).foregroundStyle(.secondary); Spacer() }.contentShape(Rectangle())
+                // A visible search box that searches as you type: a bare form field had no outline, so it was hard to find.
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    TextField("Search for a city", text: $query, prompt: Text("Type a city, like Lahore"))
+                        .textFieldStyle(.plain).labelsHidden()
+                        .onSubmit { search(now: true) }
+                        .onChange(of: query) { _, _ in search(now: false) }
+                    if searching { ProgressView().controlSize(.small) }
+                    else if !query.isEmpty {
+                        Button { query = ""; results = []; searched = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                            .buttonStyle(.plain).help("Clear")
                     }
-                    .buttonStyle(.plain)
                 }
+                .padding(.horizontal, 8).padding(.vertical, 5)
+                .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                if results.isEmpty, !searching, !searched.isEmpty, searched == query.trimmingCharacters(in: .whitespaces) {
+                    Text("No city called \u{201C}\(searched)\u{201D}. Check the spelling, or try a nearby bigger city.").foregroundStyle(.secondary)
+                }
+                ForEach(results) { p in CityRow(place: p) { choose(p) } }
             } header: { Text("Your city") } footer: {
                 Text("For weather and prayer times. No location access: only the city you choose is used. Weather by Open-Meteo.com.")
                     .foregroundStyle(.secondary)
             }
     }
 
-    private func search() {
+    private func choose(_ p: WeatherService.Place) {
+        prefs.city = p.name; prefs.lat = p.lat; prefs.lon = p.lon
+        results = []; query = ""; searched = ""
+        AppDelegate.shared.controller.model.weather.refresh()
+        AppDelegate.shared.controller.model.prayer.refresh()
+    }
+
+    /// Searches shortly after you stop typing (or at once on Return); only the latest search's results are shown.
+    private func search(now: Bool) {
+        task?.cancel()
         let q = query.trimmingCharacters(in: .whitespaces)
-        guard !q.isEmpty else { return }
-        searching = true
-        Task { let r = await WeatherService.search(q); await MainActor.run { results = r; searching = false } }
+        guard q.count >= 2 else { results = []; searched = ""; searching = false; return }
+        task = Task {
+            if !now { try? await Task.sleep(for: .milliseconds(350)) }
+            guard !Task.isCancelled else { return }
+            await MainActor.run { searching = true }
+            let r = await WeatherService.search(q)
+            guard !Task.isCancelled else { return }
+            await MainActor.run { results = r; searched = q; searching = false }
+        }
+    }
+}
+
+/// One search result: lights up under the pointer, and the whole row picks the city.
+struct CityRow: View {
+    var place: WeatherService.Place
+    var pick: () -> Void
+    @Local private var hover = false
+
+    var body: some View {
+        Button(action: pick) {
+            HStack(spacing: 6) {
+                Image(systemName: "mappin.circle.fill").foregroundStyle(hover ? Color.accentColor : .secondary)
+                Text(place.name).bold()
+                Text(place.region).foregroundStyle(.secondary).lineLimit(1)
+                Spacer()
+                Text("Use").font(.callout.weight(.medium)).foregroundStyle(Color.accentColor).opacity(hover ? 1 : 0)
+            }
+            .padding(.vertical, 2).padding(.horizontal, 4)
+            .background(hover ? Color.accentColor.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
     }
 }
 

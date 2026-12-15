@@ -4,6 +4,8 @@ All notable changes to DeskNotch.
 
 ## Unreleased
 
+- **City search fixed:** a clear search box that finds cities as you type, highlights the result under the pointer, and says when nothing matches. Copy, paste, Select All and Undo now work in every text field in Settings (the app had no Edit menu).
+
 ### New
 - **To-dos with a time remind you.** Write "Call Ali at 5pm", "Stretch in 20 min" or "Gym tomorrow 9am": the time shows on the to-do, and the notch shows it with a sound when it's due.
 - **Keyboard language:** switching it shows which one you're now typing in. Turn it off in Settings ▸ Alerts.
