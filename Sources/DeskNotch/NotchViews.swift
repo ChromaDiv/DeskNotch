@@ -66,13 +66,13 @@ struct NotchRoot: View {
                 if m.expanded {
                     OpenNotch(close: close, ns: ns)
                         .transition(.asymmetric(
-                            insertion: AnyTransition.depth(blur: 8, scale: 0.92).animation(.spring(response: 0.42, dampingFraction: 0.74).delay(0.07)),
+                            insertion: AnyTransition.depth(blur: 0, scale: 0.96).animation(.easeOut(duration: 0.18).delay(0.06)),
                             // Leaving: fade and settle slightly inward, quickly, with no blur (costly per frame, so it judders).
                             removal: AnyTransition.scale(scale: 0.97, anchor: .top).combined(with: .opacity).animation(.easeOut(duration: 0.15))))
                 } else {
                     ClosedNotch(ns: ns)
                         // The pill's contents fade in once the shape has mostly landed.
-                        .transition(.asymmetric(insertion: AnyTransition.scale(scale: 0.92).combined(with: .opacity).animation(.easeOut(duration: 0.22).delay(0.2)),
+                        .transition(.asymmetric(insertion: AnyTransition.scale(scale: 0.92).combined(with: .opacity).animation(.easeOut(duration: 0.2).delay(0.12)),
                                                 removal: AnyTransition.opacity.animation(.easeIn(duration: 0.08))))
                 }
             }
@@ -710,6 +710,8 @@ struct OpenNotch: View {
     @Environment(Prefs.self) private var prefs
     var close: () -> Void
     var ns: Namespace.ID
+    /// The pointer is over the bottom strip: show the page bar instead of the dots.
+    @Local private var barShown = false
     
     var body: some View {
         VStack(spacing: 0) {
@@ -740,8 +742,9 @@ struct OpenNotch: View {
             .id(m.tab)
             // The old page drifts off and fades fast, so the two never sit muddled on top of each other; the new one
             // glides in on the page spring. No blur: it's costly per frame and stutters.
-            .transition(.asymmetric(insertion: .offset(x: 44 * m.direction).combined(with: .opacity),
-                                    removal: AnyTransition.offset(x: -24 * m.direction).combined(with: .opacity).animation(.easeOut(duration: 0.14))))
+            // Pages cross-fade where they are, drifting a few points the way you're going.
+            .transition(.asymmetric(insertion: AnyTransition.offset(x: 12 * m.direction).combined(with: .opacity).animation(.easeOut(duration: 0.22)),
+                                    removal: AnyTransition.offset(x: -10 * m.direction).combined(with: .opacity).animation(.easeOut(duration: 0.14))))
             .offset(x: m.bounce + m.drag)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             .padding(.horizontal, 26)
@@ -766,9 +769,36 @@ struct OpenNotch: View {
     }
 
     /// One dot per page; the current one stretches into a bar. Click to go, hover for the name.
-    /// The page bar: every page as a small icon, the current one lit in its own colour on a sliding highlight,
-    /// so you can see what's there and jump straight to it.
+    /// Page dots that become the page bar when the pointer reaches the bottom: every page as a small icon,
+    /// the current one lit in its own colour, so you can see what's there and jump straight to it.
     private var dots: some View {
+        ZStack(alignment: .top) {
+            if barShown { pageBar.transition(.scale(scale: 0.6, anchor: .top).combined(with: .opacity)) }
+            else { pageDots.transition(.opacity) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .contentShape(Rectangle())
+        .onHover { on in withAnimation(.spring(response: 0.26, dampingFraction: 0.86)) { barShown = on } }
+    }
+
+    private var pageDots: some View {
+        HStack(spacing: 5) {
+            ForEach(m.tabs) { t in
+                Button { m.go(t) } label: {
+                    Capsule()
+                        .fill(m.tab == t ? AnyShapeStyle(.primary.opacity(0.9)) : AnyShapeStyle(.primary.opacity(0.28)))
+                        .frame(width: m.tab == t ? 18 : 6, height: 6)
+                        .padding(.vertical, 6).padding(.horizontal, 1)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(t.title)
+            }
+        }
+        .animation(Motion.page, value: m.tab)
+    }
+
+    private var pageBar: some View {
         HStack(spacing: 2) {
             ForEach(m.tabs) { t in
                 let on = m.tab == t

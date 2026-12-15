@@ -38,15 +38,15 @@ enum Tab: String, CaseIterable, Identifiable {
     }
 }
 
-/// The app's motion, in one place. The pill answers your pointer at once (a springy swell, like a press),
-/// then opens with a quick spring; closing leaves at once and lands softly (ease out); pages glide.
+/// The app's motion, in one place. Quick and nearly bounce-free: opening reaches full size in about a quarter
+/// of a second with the content fading in just behind it; pages cross-fade with a short drift.
 enum Motion {
-    static let touch = Animation.spring(response: 0.28, dampingFraction: 0.58)
-    static let open = Animation.spring(response: 0.46, dampingFraction: 0.68)
-    /// Closing: a smooth glide down to the pill that decelerates gently and never overshoots.
-    static let close = Animation.spring(response: 0.44, dampingFraction: 0.94)
-    /// Page changes: a long, well-damped glide that settles without a bump.
-    static let page = Animation.spring(response: 0.5, dampingFraction: 0.92)
+    static let touch = Animation.spring(response: 0.24, dampingFraction: 0.7)
+    static let open = Animation.spring(response: 0.3, dampingFraction: 0.86)
+    /// Closing: a quick glide down to the pill that never overshoots.
+    static let close = Animation.spring(response: 0.3, dampingFraction: 0.95)
+    /// Page changes: short and well damped, so a swipe feels immediate.
+    static let page = Animation.spring(response: 0.3, dampingFraction: 0.9)
     static let settle = Animation.spring(response: 0.32, dampingFraction: 0.62)
 }
 

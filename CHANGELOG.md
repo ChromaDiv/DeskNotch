@@ -10,7 +10,8 @@ All notable changes to DeskNotch.
 - **Moon phase** widget for the closed notch.
 
 ### Changed
-- **A page bar instead of dots:** every page shows as a small icon along the bottom, the current one lit in its own colour, so you can see what's there and jump straight to it.
+- **Page bar:** point at the dots along the bottom and they become a bar of page icons, the current one lit in its own colour, so you can see what's there and jump straight to it.
+- **Quicker, calmer motion:** the notch opens in about a quarter of a second with almost no bounce, closes as quickly, and pages cross-fade with a short drift instead of a long slide.
 - Alerts beside the closed notch widen to fit their text, so longer ones aren't cut off.
 
 ## 1.1.0 — 2026-12-12
