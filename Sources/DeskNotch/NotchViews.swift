@@ -878,20 +878,38 @@ struct EdgeArrows: View {
             Color.clear.allowsHitTesting(false)
             arrow("chevron.right", step: 1, shown: i < all.count - 1)
         }
-        .padding(.horizontal, 3)
+        .padding(.horizontal, 2)
         .padding(.top, 20)
     }
 
     @ViewBuilder private func arrow(_ name: String, step: Int, shown: Bool) -> some View {
-        if shown {
-            Button { m.page(step) } label: {
-                Image(systemName: name).font(.system(size: 10, weight: .bold)).foregroundStyle(.primary.opacity(0.3))
-                    .frame(width: 14, height: 40).contentShape(Rectangle())
-            }
-            .buttonStyle(Pressable())
-        } else {
-            Color.clear.frame(width: 14).allowsHitTesting(false)
+        if shown { EdgeArrow(name: name, step: step) }
+        else { Color.clear.frame(width: EdgeArrow.width).allowsHitTesting(false) }
+    }
+}
+
+/// One side arrow. Its hover and click area is much bigger than the glyph (it fills the page's side margin, never
+/// the page), and hovering eases in a soft backing while the arrow brightens and leans the way it goes.
+struct EdgeArrow: View {
+    @Environment(NotchModel.self) private var m
+    static let width: CGFloat = 22
+    var name: String
+    var step: Int
+    @Local private var hover = false
+
+    var body: some View {
+        Button { m.page(step) } label: {
+            Image(systemName: name).font(.system(size: 10.5, weight: .bold))
+                .foregroundStyle(.primary.opacity(hover ? 0.85 : 0.3))
+                .offset(x: hover ? CGFloat(step) * 1.5 : 0)
+                .frame(width: 18, height: 34)
+                .background(.primary.opacity(hover ? 0.1 : 0), in: Capsule())
+                .frame(width: Self.width, height: 80)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(Pressable())
+        .onHover { on in withAnimation(.spring(response: 0.28, dampingFraction: 0.8)) { hover = on } }
+        .help(step < 0 ? "Previous page" : "Next page")
     }
 }
 
