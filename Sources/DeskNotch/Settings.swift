@@ -176,8 +176,6 @@ struct GeneralSettings: View {
 
 struct PagesSettings: View {
     @Environment(Prefs.self) private var prefs
-    private let colors: [Tab: Color] = [.home: .pink, .day: .orange, .today: .green, .water: .cyan, .shelf: .brown, .clipboard: .gray,
-                                        .ask: .indigo, .focus: .red, .tools: .blue, .mirror: .purple]
 
     var body: some View {
         @Bindable var prefs = prefs
@@ -185,7 +183,7 @@ struct PagesSettings: View {
             Section {
                 ForEach(Tab.allCases) { t in
                     let on = !prefs.hiddenTabs.contains(t.rawValue)
-                    FeatureToggle(title: t.title, icon: t.icon, color: colors[t] ?? .gray, isOn: Binding(get: { on }, set: { v in
+                    FeatureToggle(title: t.title, icon: t.icon, color: t.color, isOn: Binding(get: { on }, set: { v in
                         if v { prefs.hiddenTabs.removeAll { $0 == t.rawValue } } else { prefs.hiddenTabs.append(t.rawValue) }
                     }))
                     // Keep at least one page.

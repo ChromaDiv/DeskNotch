@@ -766,20 +766,28 @@ struct OpenNotch: View {
     }
 
     /// One dot per page; the current one stretches into a bar. Click to go, hover for the name.
+    /// The page bar: every page as a small icon, the current one lit in its own colour on a sliding highlight,
+    /// so you can see what's there and jump straight to it.
     private var dots: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 2) {
             ForEach(m.tabs) { t in
+                let on = m.tab == t
                 Button { m.go(t) } label: {
-                    Capsule()
-                        .fill(m.tab == t ? AnyShapeStyle(.primary.opacity(0.9)) : AnyShapeStyle(.primary.opacity(0.28)))
-                        .frame(width: m.tab == t ? 18 : 6, height: 6)
-                        .padding(.vertical, 6).padding(.horizontal, 1)
-                        .contentShape(Rectangle())
+                    Image(systemName: t.icon)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(on ? AnyShapeStyle(t.color) : AnyShapeStyle(.primary.opacity(0.45)))
+                        .frame(width: 30, height: 22)
+                        .background {
+                            if on { Capsule().fill(t.color.opacity(0.18)).matchedGeometryEffect(id: "pageBar", in: ns) }
+                        }
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .help(t.title)
             }
         }
+        .padding(2)
+        .background(.primary.opacity(0.06), in: Capsule())
         .animation(Motion.page, value: m.tab)
     }
 

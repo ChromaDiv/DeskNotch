@@ -21,6 +21,21 @@ enum Tab: String, CaseIterable, Identifiable {
         case .mirror: "web.camera.fill"
         }
     }
+    /// Each page's own colour: its icon in the page bar and in Settings.
+    var color: Color {
+        switch self {
+        case .home: .pink
+        case .day: .orange
+        case .today: .green
+        case .water: .cyan
+        case .shelf: .brown
+        case .clipboard: .gray
+        case .ask: .indigo
+        case .focus: .red
+        case .tools: .blue
+        case .mirror: .purple
+        }
+    }
 }
 
 /// The app's motion, in one place. The pill answers your pointer at once (a springy swell, like a press),

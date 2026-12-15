@@ -10,6 +10,7 @@
 ## Moving between pages
 
 - **Swipe sideways with two fingers** on the trackpad. A short swipe springs back; a longer one turns the page.
+- **Click an icon in the page bar** along the bottom to jump straight to that page. The page you're on is lit in its own colour.
 - **⌘← and ⌘→** while the notch is open, or **⌘1–9** to jump to a page.
 - A mouse wheel over the top bar, or the arrows at the sides.
 - Switch off pages you don't use in **Settings ▸ Pages**.
