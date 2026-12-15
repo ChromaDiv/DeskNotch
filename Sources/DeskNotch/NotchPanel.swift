@@ -87,6 +87,15 @@ final class NotchController {
             NSSound(named: "Submarine")?.play()
             self?.model.flash(name, icon: "moon.stars.fill", for: 12)
         }
+        model.focus.onDue = { [weak self] t in
+            NSSound(named: "Tink")?.play()
+            self?.model.flash(t.text, icon: "checklist", for: 12)
+        }
+        // Switching keyboard language (ABC, Urdu...) shows which one you're now typing in.
+        DistributedNotificationCenter.default().addObserver(forName: Notification.Name("com.apple.Carbon.TISNotifySelectedKeyboardInputSourceChanged"), object: nil, queue: .main) { [weak self] _ in
+            guard Prefs.shared.inputSourceAlert, let name = InputSource.current else { return }
+            self?.model.flash(name, icon: "keyboard", for: 1.4)
+        }
         model.water.onRemind = { [weak self] in self?.model.flash("Drink water", icon: "drop.fill", for: 8) }
         model.calendar.onSoon = { [weak self] e in
             let mins = max(1, Int((e.start.timeIntervalSinceNow / 60).rounded()))

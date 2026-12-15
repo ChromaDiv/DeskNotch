@@ -469,6 +469,7 @@ struct LiveSettings: View {
             Section {
                 FeatureToggle(title: "Battery", detail: "When you plug in or unplug", icon: "battery.100percent.bolt", color: .green, isOn: $prefs.chargingAlert)
                 FeatureToggle(title: "Caps Lock", detail: "When it turns on or off", icon: "capslock.fill", color: .orange, isOn: $prefs.capsLockAlert)
+                FeatureToggle(title: "Keyboard language", detail: "Which one you switched to", icon: "keyboard.fill", color: .teal, isOn: $prefs.inputSourceAlert)
                 FeatureToggle(title: "Bluetooth", detail: "AirPods and other devices connecting", icon: "airpods", color: .blue, isOn: $prefs.bluetoothAlert)
                 FeatureToggle(title: "Camera and microphone", detail: "A small dot while an app is using them", icon: "mic.fill", color: .orange, isOn: $prefs.privacyDots)
             } header: { Text("Your Mac") }

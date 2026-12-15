@@ -310,7 +310,7 @@ struct FocusView: View {
                 HStack(spacing: 8) { controls }
                 HStack(spacing: 8) {
                     Image(systemName: "plus.circle.fill").foregroundStyle(m.accent(prefs))
-                    TextField("Add a to-do", text: $newTodo).textFieldStyle(.plain).font(.system(size: 13))
+                    TextField("Add a to-do, like Call Ali at 5pm", text: $newTodo).textFieldStyle(.plain).font(.system(size: 13))
                         .onSubmit { m.focus.add(newTodo); newTodo = "" }
                 }
                 .padding(.horizontal, 10).padding(.vertical, 6)
@@ -463,6 +463,11 @@ struct TodoRow: View {
             Text(todo.text).font(.system(size: 12.5)).strikethrough(todo.done, color: .primary.opacity(0.58))
                 .foregroundStyle(.primary.opacity(todo.done ? 0.4 : 0.9)).lineLimit(1)
             Spacer()
+            if let due = todo.due, !todo.done, !hover {
+                Text(due, format: Calendar.current.isDateInToday(due) ? .dateTime.hour().minute() : .dateTime.weekday(.abbreviated).hour().minute())
+                    .font(.system(size: 10.5).monospacedDigit())
+                    .foregroundStyle(due < Date() ? AnyShapeStyle(m.accent(prefs)) : AnyShapeStyle(.primary.opacity(0.58)))
+            }
             if hover {
                 Button { m.focus.remove(todo) } label: { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)) }
                     .buttonStyle(Pressable()).foregroundStyle(.primary.opacity(0.62))

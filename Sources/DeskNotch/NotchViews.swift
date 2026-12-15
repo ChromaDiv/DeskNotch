@@ -598,11 +598,35 @@ struct WidgetView: View {
                     Image(systemName: "drop.fill").foregroundStyle(Color(red: 0.35, green: 0.72, blue: 1))
                     Text("\(m.water.count)/\(prefs.waterGoal)")
                 }
+            case .moon:
+                TimelineView(.periodic(from: .now, by: 3600)) { ctx in
+                    let p = Moon.phase(ctx.date)
+                    HStack(spacing: 4) {
+                        Image(systemName: p.symbol).symbolRenderingMode(.hierarchical)
+                        Text(p.name)
+                    }
+                }
             }
         }
         .font(.system(size: 11.5, weight: .semibold).monospacedDigit())
         .foregroundStyle(.primary.opacity(0.9))
         .lineLimit(1)
+    }
+}
+
+/// The moon's phase, worked out from the date (no network): days since a known new moon, over the 29.53-day cycle.
+enum Moon {
+    static func age(_ date: Date) -> Double {
+        let newMoon = Date(timeIntervalSince1970: 947_182_440) // 6 Jan 2000, 18:14 UTC
+        let cycle = 29.530588853
+        let days = date.timeIntervalSince(newMoon) / 86_400
+        return (days.truncatingRemainder(dividingBy: cycle) + cycle).truncatingRemainder(dividingBy: cycle)
+    }
+    static func phase(_ date: Date) -> (name: String, symbol: String) {
+        let i = Int((age(date) / 29.530588853 * 8).rounded()) % 8
+        return [("New", "moonphase.new.moon"), ("Waxing", "moonphase.waxing.crescent"), ("First quarter", "moonphase.first.quarter"),
+                ("Waxing", "moonphase.waxing.gibbous"), ("Full", "moonphase.full.moon"), ("Waning", "moonphase.waning.gibbous"),
+                ("Last quarter", "moonphase.last.quarter"), ("Waning", "moonphase.waning.crescent")][i]
     }
 }
 

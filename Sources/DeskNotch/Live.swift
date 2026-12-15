@@ -3,6 +3,16 @@ import CoreAudio
 import AudioToolbox
 import CoreMediaIO
 import IOBluetooth
+import Carbon
+
+/// The keyboard language you're typing in, e.g. "ABC" or "Urdu".
+enum InputSource {
+    static var current: String? {
+        guard let src = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue(),
+              let ptr = TISGetInputSourceProperty(src, kTISPropertyLocalizedName) else { return nil }
+        return Unmanaged<CFString>.fromOpaque(ptr).takeUnretainedValue() as String
+    }
+}
 import EventKit
 import Darwin
 

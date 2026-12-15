@@ -62,7 +62,7 @@ The notch is the one part of a MacBook's screen nothing uses. DeskNotch turns it
 | **Today** | The weather for your city and your next events from the Mac's Calendar (iCloud, Google and Exchange accounts added there) |
 | **Prayer** | Prayer times for your city with a countdown to the next one and an optional alert, in your choice of calculation and Asr method |
 | **Water** | A daily goal, a Drink button and optional reminders between 8 am and 10 pm |
-| **Focus** | A focus timer that counts down in the closed notch, a timer and stopwatch, and your to-dos and reminders |
+| **Focus** | A focus timer that counts down in the closed notch, a timer and stopwatch, and your to-dos (with times: "Call Ali at 5pm") and reminders |
 
 <p align="center">
   <img src="docs/images/prayer.png" width="420" alt="The Prayer page: the next prayer and a countdown, and the day's five prayers on an arc">
@@ -85,7 +85,7 @@ The notch is the one part of a MacBook's screen nothing uses. DeskNotch turns it
 
 ### Live in the notch
 
-Downloads with progress (then onto the Shelf), meeting countdowns with a Join button, volume and brightness, Caps Lock, AirPods connecting, charging, and small dots while an app uses your camera or microphone. Turn each on or off in Settings ▸ Alerts.
+Downloads with progress (then onto the Shelf), meeting countdowns with a Join button, volume and brightness, Caps Lock, keyboard language, AirPods connecting, charging, and small dots while an app uses your camera or microphone. Turn each on or off in Settings ▸ Alerts.
 
 ### Make it yours
 

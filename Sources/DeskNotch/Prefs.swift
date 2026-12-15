@@ -71,9 +71,9 @@ enum NotchWidth: String, CaseIterable, Identifiable {
 
 /// What the closed notch shows on either side of the camera when nothing is playing.
 enum Widget: String, CaseIterable, Identifiable {
-    case none, weather, prayer, event, time, date, battery, water
+    case none, weather, prayer, event, time, date, battery, water, moon
     var id: String { rawValue }
-    var title: String { ["none": "Nothing", "weather": "Weather", "prayer": "Next prayer", "event": "Next event", "time": "Time", "date": "Date", "battery": "Battery", "water": "Water"][rawValue]! }
+    var title: String { ["none": "Nothing", "weather": "Weather", "prayer": "Next prayer", "event": "Next event", "time": "Time", "date": "Date", "battery": "Battery", "water": "Water", "moon": "Moon phase"][rawValue]! }
 }
 
 enum Provider: String, CaseIterable, Identifiable {
@@ -128,6 +128,7 @@ enum Provider: String, CaseIterable, Identifiable {
     var screenshots: Bool { didSet { d.set(screenshots, forKey: "screenshots") } }
     var privacyDots: Bool { didSet { d.set(privacyDots, forKey: "privacyDots") } }
     var capsLockAlert: Bool { didSet { d.set(capsLockAlert, forKey: "capsLockAlert") } }
+    var inputSourceAlert: Bool { didSet { d.set(inputSourceAlert, forKey: "inputSourceAlert") } }
     var bluetoothAlert: Bool { didSet { d.set(bluetoothAlert, forKey: "bluetoothAlert") } }
     var meetingPill: Bool { didSet { d.set(meetingPill, forKey: "meetingPill") } }
 
@@ -137,7 +138,7 @@ enum Provider: String, CaseIterable, Identifiable {
                               "translateTo": "English", "city": "", "lat": 0.0, "lon": 0.0, "clipLimit": 100,
                               "focusMinutes": 25, "breakMinutes": 5, "width": "compact", "leftWidget": "none", "rightWidget": "none",
                               "prayers": true, "prayerMethod": 1, "hanafiAsr": true, "prayerAlerts": true, "waterGoal": 8, "waterEvery": 0, "eventAlert": 10, "chargingAlert": true,
-                              "levelHUD": true, "replaceHUD": false, "volumeClick": false, "downloads": true, "screenshots": true, "privacyDots": true, "capsLockAlert": true, "bluetoothAlert": true, "meetingPill": true])
+                              "levelHUD": true, "replaceHUD": false, "volumeClick": false, "downloads": true, "screenshots": true, "privacyDots": true, "capsLockAlert": true, "inputSourceAlert": true, "bluetoothAlert": true, "meetingPill": true])
         // Looks before shape and theme were separate settings.
         let old: [String: (NotchShape, Theme)] = ["classic": (.notch, .black), "glass": (.notch, .glassDark), "floating": (.pill, .black),
             "light": (.pill, .glassLight), "glassDark": (.pill, .glassDark), "glassLight": (.pill, .glassLight), "glassBlack": (.pill, .glassDark),
@@ -181,6 +182,7 @@ enum Provider: String, CaseIterable, Identifiable {
         screenshots = d.bool(forKey: "screenshots")
         privacyDots = d.bool(forKey: "privacyDots")
         capsLockAlert = d.bool(forKey: "capsLockAlert")
+        inputSourceAlert = d.bool(forKey: "inputSourceAlert")
         bluetoothAlert = d.bool(forKey: "bluetoothAlert")
         meetingPill = d.bool(forKey: "meetingPill")
     }

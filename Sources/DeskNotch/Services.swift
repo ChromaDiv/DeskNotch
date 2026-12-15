@@ -174,7 +174,34 @@ import Vision
     }
 }
 
-struct Todo: Codable, Identifiable, Equatable { var id = UUID(); var text: String; var done = false }
+struct Todo: Codable, Identifiable, Equatable {
+    var id = UUID(); var text: String; var done = false
+    /// When to remind you, if the to-do named a time ("at 5pm", "in 20 min", "tomorrow 9am").
+    var due: Date? = nil
+    var alerted: Bool? = nil
+
+    /// "Call Ali at 5pm" → ("Call Ali", today 17:00). A time already past today means tomorrow.
+    static func parse(_ text: String, now: Date = Date()) -> (text: String, due: Date?) {
+        var t = text.trimmingCharacters(in: .whitespaces)
+        let ns = t as NSString
+        // "in 20 min", "in 2 hours", "in 90m": NSDataDetector doesn't read these.
+        let rel = try! NSRegularExpression(pattern: #"\s*\bin\s+(\d+)\s*(m|min|mins|minutes?|h|hr|hrs|hours?)\b"#, options: .caseInsensitive)
+        if let r = rel.firstMatch(in: t, range: NSRange(location: 0, length: ns.length)) {
+            let n = Double(ns.substring(with: r.range(at: 1)))!
+            let unit = ns.substring(with: r.range(at: 2)).lowercased()
+            t = ns.replacingCharacters(in: r.range, with: "").trimmingCharacters(in: .whitespaces)
+            return (t.isEmpty ? text : t, now.addingTimeInterval(n * (unit.hasPrefix("h") ? 3600 : 60)))
+        }
+        let detector = try! NSDataDetector(types: NSTextCheckingResult.CheckingType.date.rawValue)
+        guard let m = detector.matches(in: t, range: NSRange(location: 0, length: ns.length)).last, var date = m.date else { return (t, nil) }
+        if date <= now, Calendar.current.isDate(date, inSameDayAs: now) { date = Calendar.current.date(byAdding: .day, value: 1, to: date)! }
+        guard date > now else { return (t, nil) }
+        let rest = ns.replacingCharacters(in: m.range, with: "")
+            .replacingOccurrences(of: #"\s+(at|on|by)\s*$"#, with: "", options: [.regularExpression, .caseInsensitive])
+            .trimmingCharacters(in: .whitespaces)
+        return (rest.isEmpty ? t : rest, date)
+    }
+}
 
 /// A focus timer (Pomodoro) that counts down in the closed notch, and a short to-do list.
 @Observable final class FocusService {
@@ -186,9 +213,23 @@ struct Todo: Codable, Identifiable, Equatable { var id = UUID(); var text: Strin
     private(set) var sessionsToday = 0
     var todos: [Todo] = [] { didSet { saveJSON(todos, "todos.json") } }
     var onFinish: (() -> Void)?
+    /// A to-do's time came.
+    var onDue: ((Todo) -> Void)?
     private var timer: Timer?
 
-    init() { todos = loadJSON([Todo].self, "todos.json") ?? [] }
+    init() {
+        todos = loadJSON([Todo].self, "todos.json") ?? []
+        Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in self?.checkDue() }.tolerance = 3
+    }
+
+    private func checkDue() {
+        let now = Date()
+        for i in todos.indices where !todos[i].done && todos[i].alerted != true {
+            guard let due = todos[i].due, due <= now else { continue }
+            todos[i].alerted = true
+            onDue?(todos[i])
+        }
+    }
 
     var total: Double { Double(phase == .focus ? Prefs.shared.focusMinutes : Prefs.shared.breakMinutes) * 60 }
 
@@ -224,7 +265,8 @@ struct Todo: Codable, Identifiable, Equatable { var id = UUID(); var text: Strin
     func add(_ text: String) {
         let t = text.trimmingCharacters(in: .whitespaces)
         guard !t.isEmpty else { return }
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { todos.insert(Todo(text: t), at: 0) }
+        let (title, due) = Todo.parse(t)
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { todos.insert(Todo(text: title, due: due), at: 0) }
     }
     func toggle(_ t: Todo) {
         guard let i = todos.firstIndex(of: t) else { return }

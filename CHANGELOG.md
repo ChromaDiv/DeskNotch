@@ -2,6 +2,16 @@
 
 All notable changes to DeskNotch.
 
+## Unreleased
+
+### New
+- **To-dos with a time remind you.** Write "Call Ali at 5pm", "Stretch in 20 min" or "Gym tomorrow 9am": the time shows on the to-do, and the notch shows it with a sound when it's due.
+- **Keyboard language:** switching it shows which one you're now typing in. Turn it off in Settings ▸ Alerts.
+- **Moon phase** widget for the closed notch.
+
+### Changed
+- Alerts beside the closed notch widen to fit their text, so longer ones aren't cut off.
+
 ## 1.1.0 — 2026-12-12
 
 ### New

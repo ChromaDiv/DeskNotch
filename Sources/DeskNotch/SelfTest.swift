@@ -26,6 +26,16 @@ func selfTest() {
     precondition(DownloadsWatcher.finalName("movie.mp4.crdownload") == "movie.mp4" && DownloadsWatcher.finalName("a.zip.download") == "a.zip"
                  && DownloadsWatcher.finalName("Unconfirmed 123.crdownload") == nil && DownloadsWatcher.finalName("photo.png") == nil)
     precondition(clock(3725) == "1:02:05" && clock(65) == "1:05")
+    let noon = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date())!
+    let t1 = Todo.parse("Call Ali at 5pm", now: noon)
+    precondition(t1.text == "Call Ali" && t1.due.map { Calendar.current.component(.hour, from: $0) == 17 && Calendar.current.isDate($0, inSameDayAs: noon) } == true, "\(t1)")
+    let t2 = Todo.parse("Stretch in 20 min", now: noon)
+    precondition(t2.text == "Stretch" && t2.due == noon.addingTimeInterval(1200), "\(t2)")
+    let t3 = Todo.parse("Gym at 9am", now: noon)   // 9am already gone today: tomorrow
+    precondition(t3.text == "Gym" && t3.due.map { !Calendar.current.isDate($0, inSameDayAs: noon) && Calendar.current.component(.hour, from: $0) == 9 } == true, "\(t3)")
+    precondition(Todo.parse("Buy milk", now: noon).text == "Buy milk" && Todo.parse("Buy milk", now: noon).due == nil)
+    let fullMoon = Date(timeIntervalSince1970: 948_418_920) // 21 Jan 2000, 04:42 UTC: a full moon
+    precondition(Moon.phase(fullMoon).name == "Full" && Moon.phase(Date(timeIntervalSince1970: 947_182_440)).name == "New")
     let np = SystemNowPlaying.State.parse(Data(#"{"bundle":"com.google.Chrome","title":"Song","artist":"A","album":"","duration":200,"playing":1,"elapsed":10,"rate":1,"timestamp":1000,"artwork":""}"#.utf8))
     precondition(np?.0.bundle == "com.google.Chrome" && np?.0.playing == true && np?.artwork != nil && np?.artwork! == nil, "\(String(describing: np))")
     precondition(np.map { abs($0.0.position(at: Date(timeIntervalSince1970: 1005)) - 15) < 1e-6 } == true && np?.0.position(at: Date(timeIntervalSince1970: 9999)) == 200)

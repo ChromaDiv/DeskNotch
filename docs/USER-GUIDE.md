@@ -45,7 +45,7 @@ Press **⌃⌥Space** from any app. Type a question and press Return; the answer
 Add your key in **Settings ▸ Ask AI**. A free Gemini key comes from [aistudio.google.com](https://aistudio.google.com/apikey); a Claude key from [console.anthropic.com](https://console.anthropic.com/settings/keys). You pay the provider directly, if anything; DeskNotch adds nothing.
 
 ### Focus
-A focus timer: four rounds of focus with breaks between, set in **Settings ▸ Tools**. It counts down in the closed notch while it runs. There's also a timer and a stopwatch, and your to-dos; connect Reminders in Settings ▸ Today to tick them off from here.
+A focus timer: four rounds of focus with breaks between, set in **Settings ▸ Tools**. It counts down in the closed notch while it runs. There's also a timer and a stopwatch, and your to-dos. Put a time in a to-do, like "Call Ali at 5pm", "Stretch in 20 min" or "Gym tomorrow 9am", and the notch reminds you with a sound when it's due. Connect Reminders in Settings ▸ Today to tick them off from here.
 
 ### Tools
 CPU, memory and network at a glance, and your shortcuts from the Shortcuts app, one click each.
@@ -64,13 +64,13 @@ Turn each on or off in **Settings ▸ Alerts**:
 - **Meetings:** a countdown to the next one, with a Join button for video calls.
 - **Upcoming events:** a heads-up a few minutes before.
 - **Downloads** with progress, then onto the Shelf.
-- **Battery** when you plug in or unplug, **Caps Lock**, **Bluetooth** devices connecting.
+- **Battery** when you plug in or unplug, **Caps Lock**, **keyboard language** when you switch it, **Bluetooth** devices connecting.
 - **Camera and microphone:** a small dot while an app uses them.
 - **Volume and brightness** in the notch. You can also hide the Mac's own box (needs Accessibility) and hold ⌥⇧ for finer steps.
 
 ## The closed notch
 
-When nothing's playing, the closed notch can show a small widget either side: weather, next prayer, next event, time, date, battery or water. Pick them in **Settings ▸ Pages**. On a MacBook with the Notch shape, it hides inside the camera notch at rest and widens only for something live.
+When nothing's playing, the closed notch can show a small widget either side: weather, next prayer, next event, time, date, battery, water or the moon's phase. Pick them in **Settings ▸ Pages**. On a MacBook with the Notch shape, it hides inside the camera notch at rest and widens only for something live.
 
 ## Looks
 

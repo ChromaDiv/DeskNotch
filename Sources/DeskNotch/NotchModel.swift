@@ -136,7 +136,7 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
         case .prayer: Prefs.shared.prayers && !prayer.today.isEmpty
         case .event: calendar.events.contains { !$0.allDay }
         case .battery: Battery.read() != nil
-        case .time, .date, .water: true
+        case .time, .date, .water, .moon: true
         }
     }
 
@@ -144,7 +144,11 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
     var earWidth: CGFloat {
         // Around a MacBook's camera, the sides appear only for something live (music, timers, alerts); at rest it hides.
         if hugsCamera && toast == nil && activity == .none { return 0 }
-        if toast != nil { return 96 }
+        if let toast {
+            // Wide enough for the alert's text (a reminder must be readable), from 96 up to 200 a side.
+            let w = (toast.text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 11.5, weight: .semibold)]).width
+            return min(200, max(96, ceil(w) + 26))
+        }
         switch activity {
         case .music: return 40
         case .timer: return 52
