@@ -23,7 +23,7 @@ struct PrayerView: View {
             ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                HStack(alignment: .top, spacing: 24) {
+                HStack(alignment: .center, spacing: 24) {
                     hero(ctx.date).frame(width: 190, alignment: .leading)
                     ColumnRule()
                     SunPath(times: m.prayer.today, now: ctx.date, next: m.prayer.next(after: ctx.date), accent: m.accent(prefs))
@@ -43,7 +43,7 @@ struct PrayerView: View {
                     Text(prefs.city).foregroundStyle(m.accent(prefs).opacity(0.85)).lineLimit(1)
                 }
                 .font(.system(size: 12, weight: .medium))
-                Text(n.name).font(.system(size: 30, weight: .bold))
+                Text(n.name).font(.system(size: 34, weight: .bold))
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(n.date, format: .dateTime.hour().minute()).font(.system(size: 15, weight: .semibold).monospacedDigit())
                     Text(countdown(n.date.timeIntervalSince(now))).font(.system(size: 13, weight: .semibold).monospacedDigit())

@@ -19,7 +19,7 @@ struct NowPlaying: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .center, spacing: 20) {
                     HStack(spacing: 16) {
-                        Artwork(image: m.music.artwork, size: 72, corner: 15)
+                        Artwork(image: m.music.artwork, size: 80, corner: 16)
                             .matchedGeometryEffect(id: "art", in: ns)
                             .shadow(color: m.music.tint.opacity(0.5), radius: 16, y: 5)
                             .scaleEffect(m.music.playing ? 1 : 0.94)
@@ -172,7 +172,7 @@ struct DayView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 24) {
-            WeatherHero().frame(width: 190, alignment: .leading)
+            WeatherHero().frame(width: 190, alignment: .leading).frame(maxHeight: .infinity)
             ColumnRule()
             Group {
                 if month { MonthView(close: { withAnimation(.snappy) { month = false } }).transition(.blurReplace) }
@@ -194,9 +194,9 @@ struct WeatherHero: View {
                 .buttonStyle(Chip())
         } else if let t = m.weather.temp {
             HStack(spacing: 14) {
-                Image(systemName: m.weather.symbol).symbolRenderingMode(prefs.style.isLight ? .hierarchical : .multicolor).font(.system(size: 36))
+                Image(systemName: m.weather.symbol).symbolRenderingMode(prefs.style.isLight ? .hierarchical : .multicolor).font(.system(size: 44))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(Int(t.rounded()))°").font(.system(size: 40, weight: .bold).monospacedDigit())
+                    Text("\(Int(t.rounded()))°").font(.system(size: 46, weight: .bold).monospacedDigit())
                     Text(m.weather.summary).font(.system(size: 13, weight: .medium)).foregroundStyle(.primary.opacity(0.7))
                     if let h = m.weather.high, let l = m.weather.low {
                         Text("\(prefs.city) · \(Int(h.rounded()))° / \(Int(l.rounded()))°").font(.system(size: 11.5).monospacedDigit())
