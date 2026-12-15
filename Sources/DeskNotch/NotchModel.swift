@@ -117,7 +117,7 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
     static let barHeight: CGFloat = 34
     static let floatInset: CGFloat = 8
     /// The page dots under every page.
-    static let dotsHeight: CGFloat = 28
+    static let dotsHeight: CGFloat = 36
     static let maxWidth: CGFloat = 520
     var openWidth: CGFloat { Self.maxWidth }
     /// The camera housing, or on screens without one the pill, at the width chosen in Settings.
