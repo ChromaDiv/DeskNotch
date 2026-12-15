@@ -889,7 +889,7 @@ struct EdgeArrows: View {
 }
 
 /// One side arrow. Its hover and click area is much bigger than the glyph (it fills the page's side margin, never
-/// the page), and hovering eases in a soft backing while the arrow brightens and leans the way it goes.
+/// the page), and hovering eases in a round backing while the arrow brightens and slides in towards the page.
 struct EdgeArrow: View {
     @Environment(NotchModel.self) private var m
     static let width: CGFloat = 22
@@ -901,9 +901,11 @@ struct EdgeArrow: View {
         Button { m.page(step) } label: {
             Image(systemName: name).font(.system(size: 10.5, weight: .bold))
                 .foregroundStyle(.primary.opacity(hover ? 0.85 : 0.3))
-                .offset(x: hover ? CGFloat(step) * 1.5 : 0)
-                .frame(width: 18, height: 34)
-                .background(.primary.opacity(hover ? 0.1 : 0), in: Capsule())
+                .frame(width: 22, height: 22)
+                .background(.primary.opacity(hover ? 0.12 : 0), in: Circle())
+                .scaleEffect(hover ? 1 : 0.85)
+                // Arrow and its circle slide inward, towards the page, as you reach for them.
+                .offset(x: hover ? CGFloat(-step) * 4 : 0)
                 .frame(width: Self.width, height: 80)
                 .contentShape(Rectangle())
         }
