@@ -76,6 +76,8 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
     var tab: Tab = .home
     /// +1 when moving to a later page, -1 to an earlier one: pages slide in from that side.
     var direction: CGFloat = 1
+    /// How far a new page slides in: a little for a click, further after a swipe so it carries on the motion.
+    var travel: CGFloat = 14
     /// Rubber-band nudge when swiping past the first or last page.
     var bounce: CGFloat = 0
     /// How far the page follows your fingers during a sideways swipe, before it turns.
@@ -202,7 +204,12 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
     }
 
     /// Moves to the page `step` away (swipes, the wheel); past either end it just bounces.
-    func page(_ step: Int) {
+    func canPage(_ step: Int) -> Bool {
+        guard let here = tabs.firstIndex(of: tab) else { return false }
+        return tabs.indices.contains(here + step)
+    }
+
+    func page(_ step: Int, travel: CGFloat = 14) {
         let all = tabs
         guard let here = all.firstIndex(of: tab) else { go(all[0]); return }
         let i = here + step
@@ -211,11 +218,12 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
             withAnimation(Motion.settle.delay(0.1)) { bounce = 0 }
             return
         }
-        go(all[i])
+        go(all[i], travel: travel)
     }
 
-    func go(_ t: Tab) {
+    func go(_ t: Tab, travel: CGFloat = 14) {
         guard t != tab else { return }
+        self.travel = travel
         direction = (Tab.allCases.firstIndex(of: t)! > Tab.allCases.firstIndex(of: tab)!) ? 1 : -1
         withAnimation(Motion.page) { tab = t; drag = 0 }
     }

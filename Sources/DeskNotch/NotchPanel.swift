@@ -48,6 +48,8 @@ final class NotchController {
     private var hotKeys: [HotKey] = []
     private var swipe: CGFloat = 0
     private var swipeUsed = false
+    private var swipeSpeed: CGFloat = 0
+    private var swipePast = false
     private var lastWheel = Date.distantPast
     /// Keeps the notch open while set (screenshots and demos through the scripting hook).
     private var holdUntil = Date.distantPast
@@ -295,28 +297,41 @@ final class NotchController {
         else if model.expanded, p.y > openRect.maxY - 14 - NotchModel.barHeight - 8, pull < -30 { pull = 0; close() }
     }
 
+    /// How far a two-finger swipe must go (in scroll points) for letting go to turn the page.
+    static let turnAt: CGFloat = 60
+
     private func scroll(_ e: NSEvent) -> NSEvent? {
         if e.window === panel, abs(e.scrollingDeltaY) > abs(e.scrollingDeltaX) { pullGesture(e) }
         guard model.expanded, e.window === panel else { return e }
-        if e.phase == .began { swipe = 0; swipeUsed = false }
+        if e.phase == .began { swipe = 0; swipeUsed = false; swipeSpeed = 0; swipePast = false }
         let dx = e.scrollingDeltaX, dy = e.scrollingDeltaY
         if e.hasPreciseScrollingDeltas {
             // Fingers lifted (or the coast began): settle back, whatever the last event's direction. The final event
             // has no movement, so it must be handled before the sideways check or a short swipe leaves the page askew.
+            // The page turns when you let go: far enough, or a quick flick the same way. Otherwise it springs back.
             if e.phase == .ended || e.phase == .cancelled || e.momentumPhase == .began {
+                let step = swipe < 0 ? 1 : -1
+                let flick = abs(swipeSpeed) > 7 && abs(swipe) > 18 && (swipeSpeed < 0) == (swipe < 0)
+                if !swipeUsed, e.phase == .ended, abs(swipe) > 0, (abs(swipe) > Self.turnAt || flick), model.canPage(step) {
+                    swipeUsed = true
+                    model.page(step, travel: 90)
+                } else if model.drag != 0 { withAnimation(Motion.settle) { model.drag = 0 } }
+                let used = swipeUsed || swipe != 0
                 swipe = 0
-                if model.drag != 0 { withAnimation(Motion.settle) { model.drag = 0 } }
-                return swipeUsed || abs(dx) > abs(dy) ? nil : e
+                return used || abs(dx) > abs(dy) ? nil : e
             }
             guard abs(dx) > abs(dy) else { return e }
             if e.momentumPhase != [] { return nil } // the coast after a swipe: already used
             swipe += dx
-            // The page follows your fingers, with growing resistance, until the swipe is far enough to turn it.
-            if !swipeUsed { model.drag = 70 * tanh(swipe / 110) }
-            if !swipeUsed && abs(swipe) > 44 {
-                swipeUsed = true
-                model.page(swipe < 0 ? 1 : -1)
-                if prefs.haptics { NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now) }
+            swipeSpeed = dx
+            let step = swipe < 0 ? 1 : -1
+            // The page follows your fingers, easing off as it goes; past the first or last page it stretches and resists.
+            model.drag = model.canPage(step) ? 80 * tanh(swipe / 140) : 26 * tanh(swipe / 120)
+            // A light tick the moment letting go would turn the page, and again if you pull back below it.
+            let past = abs(swipe) > Self.turnAt && model.canPage(step)
+            if past != swipePast {
+                swipePast = past
+                if prefs.haptics { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
             }
             return nil
         }
@@ -326,7 +341,7 @@ final class NotchController {
         guard step != 0 else { return e }
         if Date().timeIntervalSince(lastWheel) > 0.22 {
             lastWheel = Date()
-            model.page(step < 0 ? 1 : -1)
+            model.page(step < 0 ? 1 : -1, travel: 40)
         }
         return nil
     }

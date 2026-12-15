@@ -743,9 +743,11 @@ struct OpenNotch: View {
             // The old page drifts off and fades fast, so the two never sit muddled on top of each other; the new one
             // glides in on the page spring. No blur: it's costly per frame and stutters.
             // Pages cross-fade where they are, drifting a few points the way you're going.
-            .transition(.asymmetric(insertion: AnyTransition.offset(x: 12 * m.direction).combined(with: .opacity).animation(.easeOut(duration: 0.22)),
-                                    removal: AnyTransition.offset(x: -10 * m.direction).combined(with: .opacity).animation(.easeOut(duration: 0.14))))
+            // After a swipe the travel is long, so the new page carries on the way your fingers went.
+            .transition(.asymmetric(insertion: AnyTransition.offset(x: m.travel * m.direction).combined(with: .opacity).animation(Motion.page),
+                                    removal: AnyTransition.offset(x: -m.travel * m.direction).combined(with: .opacity).animation(.easeOut(duration: 0.16))))
             .offset(x: m.bounce + m.drag)
+            .opacity(1 - min(abs(m.drag) / 260, 0.3))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             .padding(.horizontal, 26)
             .padding(.top, 12)

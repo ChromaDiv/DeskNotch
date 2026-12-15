@@ -4,6 +4,8 @@ All notable changes to DeskNotch.
 
 ## Unreleased
 
+- **Smoother swiping:** the page now follows your fingers and turns when you let go (far enough, or a quick flick), with a light tick at the point it will turn. A short swipe springs back, the first and last pages stretch and resist, and after a swipe the next page glides in from the side you swiped towards.
+
 - **Cleaner proportions:** the open notch is narrower (520 points, was 580) and a little taller (160-point pages, was 140), so each page has more breathing room.
 
 - **City search fixed:** a clear search box that finds cities as you type, highlights the result under the pointer, and says when nothing matches. Copy, paste, Select All and Undo now work in every text field in Settings (the app had no Edit menu).
