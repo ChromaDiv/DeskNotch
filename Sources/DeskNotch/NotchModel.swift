@@ -118,7 +118,7 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
     static let floatInset: CGFloat = 8
     /// The page dots under every page.
     static let dotsHeight: CGFloat = 28
-    static let maxWidth: CGFloat = 580
+    static let maxWidth: CGFloat = 520
     var openWidth: CGFloat { Self.maxWidth }
     /// The camera housing, or on screens without one the pill, at the width chosen in Settings.
     var closedBase: CGFloat { hugsCamera ? notch.width : Prefs.shared.width.points }
@@ -184,7 +184,7 @@ struct Toast: Equatable { var text: String; var icon: String; var image: NSImage
 
     /// Every page shares one height, so the notch keeps still as you move between pages. Short pages sit centred;
     /// long ones (clipboard, Ask, shelf, shortcuts) scroll inside it.
-    static let pageHeight: CGFloat = 140
+    static let pageHeight: CGFloat = 160
     var bodyHeight: CGFloat { Self.pageHeight }
 
     var openSize: CGSize {
