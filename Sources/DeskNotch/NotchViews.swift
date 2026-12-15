@@ -774,7 +774,7 @@ struct OpenNotch: View {
     private var dots: some View {
         ZStack(alignment: .top) {
             if barShown { pageBar.transition(.scale(scale: 0.6, anchor: .top).combined(with: .opacity)) }
-            else { pageDots.transition(.opacity) }
+            else { pageDots.padding(.top, 5).transition(.opacity) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .contentShape(Rectangle())
